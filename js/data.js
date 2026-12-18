@@ -135,7 +135,7 @@ export const POEM_BY_NO = new Map(POEMS.map((p) => [p.no, p]));
 export const COLORS = [
   { id: 'ao', name: '青', label: '青札', hex: '#2f6fd1', soft: '#dce8fb',
     nos: [3, 30, 69, 5, 31, 70, 6, 50, 74, 12, 57, 76, 14, 61, 91, 24, 62, 100, 75, 82] },
-  { id: 'momo', name: '桃', label: '桃札', hex: '#e0578f', soft: '#fbe1ec',
+  { id: 'momo', name: '赤', label: '赤札', alias: '桃・ピンク', hex: '#e0578f', soft: '#fbe1ec',
     nos: [86, 97, 66, 72, 73, 80, 51, 58, 65, 34, 40, 48, 16, 22, 28, 1, 4, 13, 83, 84] },
   { id: 'ki', name: '黄', label: '黄札', hex: '#d9a300', soft: '#fdf1c7',
     nos: [2, 7, 10, 18, 32, 33, 37, 39, 46, 47, 55, 60, 78, 79, 81, 87, 94, 96, 85, 89] },
@@ -144,6 +144,10 @@ export const COLORS = [
   { id: 'daidai', name: '橙', label: '橙札', hex: '#ec7a1c', soft: '#fde5d0',
     nos: [52, 64, 45, 43, 44, 56, 21, 63, 77, 53, 25, 88, 19, 67, 99, 49, 27, 90, 95, 98] },
 ];
+
+// 色の正式な呼び名。赤札は「赤（桃・ピンク）」と書き添える（id は保存データとの互換のため momo のまま）
+export const fullName = (c) => (c.alias ? `${c.name}（${c.alias}）` : c.name);
+export const fullLabel = (c) => (c.alias ? `${c.label}（${c.alias}）` : c.label);
 
 export const COLOR_BY_ID = new Map(COLORS.map((c) => [c.id, c]));
 

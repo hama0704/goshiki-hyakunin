@@ -7,7 +7,7 @@
 //   レベル4：決まり字が読まれた瞬間に
 // お手つき（ちがう札にさわる）をしたら、その歌はもう取れない。
 
-import { POEM_BY_NO, COLOR_BY_ID } from './data.js';
+import { POEM_BY_NO, COLOR_BY_ID, fullLabel } from './data.js';
 import { kimarijiLengths, kimarijiText } from './kimari.js';
 import { Reader, unlockSpeech, stopSpeech } from './reader.js';
 import { TITLES, LEVELS, pointsForResult, tierOf } from './titles.js';
@@ -49,7 +49,7 @@ export function startBattle(colorId, level) {
   game.reader = new Reader({ speed: s.speed, voice: s.voice, onProgress: onProgress });
   game.yf = new Yomifuda($('#yomifuda'), s.display);
 
-  $('#bt-color').textContent = color.label;
+  $('#bt-color').textContent = fullLabel(color);
   $('#bt-color').style.background = color.hex;
   $('#bt-level').textContent = `相手：レベル${level}（${LEVELS[level - 1].name}）`;
   $('#battle').style.setProperty('--team', color.hex);
@@ -210,7 +210,7 @@ function finish() {
 
   $('#result-body').innerHTML = `
     <div class="res-head ${r.result}" style="--team:${color.hex}">
-      <span class="res-color">${esc(color.label)}・レベル${level}</span>
+      <span class="res-color">${esc(fullLabel(color))}・レベル${level}</span>
       <strong>${head}</strong>
       <span class="res-score">${my} − ${cpu}</span>
     </div>

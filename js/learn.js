@@ -4,7 +4,7 @@
 // 正解を重ねるほど「覚えた度（★0〜5）」が上がり、★3以上で「覚えた」。
 // クイズは覚えた度が低い歌ほど多く出る。まちがえやすい「出だしが似た歌」を選択肢に混ぜる。
 
-import { POEM_BY_NO, COLORS, COLOR_BY_ID } from './data.js';
+import { POEM_BY_NO, COLORS, COLOR_BY_ID, fullLabel } from './data.js';
 import { kimarijiLengths, kimarijiText, kamiYomiFlat } from './kimari.js';
 import { speakOnce, unlockSpeech } from './reader.js';
 import { state, save } from './store.js';
@@ -30,7 +30,7 @@ function renderLearnHome() {
   $('#learn-tabs').innerHTML = COLORS.map((x) => `<button class="tab ${x.id === colorId ? 'on' : ''}" data-c="${x.id}"
       style="--team:${x.hex}">${esc(x.label)}<small>${learnedCount(x)}/20</small></button>`).join('');
   $('#learn-main').innerHTML = `
-    <p class="learn-lead">${esc(c.label)}で覚えた歌 <strong>${learnedCount(c)}</strong> / 20 首
+    <p class="learn-lead">${esc(fullLabel(c))}で覚えた歌 <strong>${learnedCount(c)}</strong> / 20 首
       <span class="muted">（クイズで正解を重ねると★が増え、★3つで「覚えた」）</span></p>
     <div class="learn-menu">
       <button class="menu-btn" data-act="list"><b>歌の一覧</b><span>20首を決まり字つきで見る・聞く</span></button>

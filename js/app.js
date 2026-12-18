@@ -1,6 +1,6 @@
 // 画面の切り替え・ホーム（称号一覧）・対戦の準備・設定。
 
-import { COLORS, COLOR_BY_ID } from './data.js';
+import { COLORS, COLOR_BY_ID, fullLabel } from './data.js';
 import { TITLES, LEVELS, tierOf, LOW_LEVEL_CAP_TIER } from './titles.js';
 import { state, save, resetAll } from './store.js';
 import { $, esc, show, ask } from './ui.js';
@@ -27,7 +27,7 @@ function renderHome() {
     return `<button class="tcard" data-color="${c.id}" style="--team:${c.hex};--team-soft:${c.soft}">
       <span class="tc-fuda">${esc(c.name)}</span>
       <span class="tc-body">
-        <span class="tc-rank">${t + 1}<small>段</small></span>
+        <span class="tc-rank">${t + 1}<small>段</small>${c.alias ? `<small class="tc-alias">${esc(fullLabel(c))}</small>` : ''}</span>
         <span class="tc-name">${esc(c.name)}の${esc(TITLES[t].name)}</span>
         <span class="bar"><i style="width:${pct.toFixed(1)}%"></i></span>
         <span class="tc-meta">${pts}点 ${next ? `／次まで ${next.need - pts}点` : '／最高位'}</span>
@@ -64,7 +64,7 @@ function renderSetup() {
       <span class="lv-pts">勝てば ${win}点〜${low ? '（格下のため1/10）' : ''}</span>
     </button>`;
   }).join('');
-  $('#setup-now').innerHTML = `いまの称号：<strong>${esc(c.name)}の${esc(TITLES[t].name)}</strong>（${t + 1}段・${state.points[c.id]}点）`;
+  $('#setup-now').innerHTML = `${esc(fullLabel(c))}　いまの称号：<strong>${esc(c.name)}の${esc(TITLES[t].name)}</strong>（${t + 1}段・${state.points[c.id]}点）`;
   $('#setup-note').textContent = capped
     ? '15段に達した色では、レベル1・2に勝っても点は1/10。ここから先はレベル3・4に勝とう。'
     : '16段より上は、レベル3・4に勝たないと届かない高さです。';
