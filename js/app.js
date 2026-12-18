@@ -77,7 +77,7 @@ function renderSettings() {
     <div class="set-row"><span>読み上げの音声</span>${seg('voice', [[true, 'ON'], [false, 'OFF']])}</div>
     ${speechAvailable() ? '' : '<p class="muted">この端末では音声読み上げが使えません（文字の表示だけで遊べます）。</p>'}
     <div class="set-row"><span>読む速さ</span>${seg('speed', [['slow', 'ゆっくり'], ['normal', 'ふつう'], ['fast', 'はやい']])}</div>
-    <div class="set-row"><span>読み札の文字</span>${seg('display', [['kanji', '漢字まじり'], ['kana', 'ひらがな']])}</div>
+    <div class="set-row"><span>読み札の文字</span>${seg('display', [['kanji', '漢字まじり（小4までの漢字）'], ['kana', 'すべてひらがな']])}</div>
     <div class="set-row"><span>決まり字を知らせる</span>${seg('showKimari', [[true, 'ON'], [false, 'OFF']])}</div>
     <div class="set-row"><span>音声のテスト</span><button class="btn ghost" data-act="test">▶ あきのたの</button></div>
     <hr>

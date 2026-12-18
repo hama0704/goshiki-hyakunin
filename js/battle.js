@@ -42,7 +42,7 @@ export function startBattle(colorId, level) {
     taken: new Map(),                   // no → 'me' | 'cpu'
     my: 0, cpu: 0, otetsuki: 0,
     idx: -1, current: null, locked: false, count: 0, kimariAt: 0, kimariTime: 0,
-    cpuTimer: null, finished: false, aborted: false,
+    cpuTimer: null, finished: false, aborted: false, phase: 'memorize',
     reactions: [],
   };
   const s = state.settings;
@@ -56,9 +56,8 @@ export function startBattle(colorId, level) {
   $('#battle').style.setProperty('--team-soft', color.soft);
   renderBoard();
   updateScore();
-  setMsg('はじめます。札をよく見て…', '');
   show('battle');
-  nextCard();
+  memorize(game);
 }
 
 function renderBoard() {
@@ -80,6 +79,37 @@ function setMsg(text, kind) {
   const m = $('#bt-msg');
   m.textContent = text;
   m.className = `bt-msg ${kind || ''}`;
+}
+
+/** 読みはじめる前に、札の位置を覚える時間（30秒） */
+const MEMORIZE_SEC = 30;
+function memorize(g) {
+  const box = $('#yomifuda');
+  box.style.setProperty('--fuda', g.color.hex);
+  box.innerHTML = `<div class="memo">
+      <div class="memo-label">札の位置を<br>覚えましょう</div>
+      <div class="memo-sec"><b id="memo-n">${MEMORIZE_SEC}</b><small>秒</small></div>
+      <div class="memo-bar"><i id="memo-bar"></i></div>
+    </div>`;
+  $('#read-no').textContent = 'よみはじめる前に';
+  $('#kimari-tip').classList.remove('show');
+  setMsg(`札の位置を覚えましょう（あと ${MEMORIZE_SEC} 秒で読みはじめます）`, 'memo');
+  const end = Date.now() + MEMORIZE_SEC * 1000;
+  const tick = () => {
+    if (game !== g || g.aborted) return;
+    const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+    const n = $('#memo-n');
+    if (n) {
+      n.textContent = left;
+      n.parentElement.classList.toggle('soon', left <= 5);
+      $('#memo-bar').style.width = `${((end - Date.now()) / (MEMORIZE_SEC * 1000)) * 100}%`;
+    }
+    setMsg(left > 0 ? `札の位置を覚えましょう（あと ${left} 秒で読みはじめます）` : 'はじめます。よく聞いて…', 'memo');
+    if (left > 0) { setTimeout(tick, 200); return; }
+    g.phase = 'play';
+    nextCard();
+  };
+  tick();
 }
 
 async function nextCard() {
@@ -243,7 +273,7 @@ export async function quitBattle() {
   const yes = await ask('対戦をやめますか？（この対戦の得点は入りません）', 'やめる', 'つづける');
   if (!yes) {
     // つづける：同じ歌をはじめから読み直す
-    if (!game.resolved) { game.idx--; nextCard(); }
+    if (game.phase === 'play' && !game.resolved) { game.idx--; nextCard(); }
     return false;
   }
   game.aborted = true;

@@ -112,15 +112,21 @@ const RAW = `
 100|順徳院|百敷や 古き軒端の しのぶにも|なほあまりある 昔なりけり|ももしきや ふるきのきばの しのぶにも|なほあまりある むかしなりけり|ももしきや ふるきのきばの しのぶにも|なおあまりある むかしなりけり
 `;
 
+import { easyKu } from './kanji.js';
+
 const split = (s) => s.split(' ');
+// 画面に出す漢字は小学4年生までの配当漢字だけにする（それ以外はひらがなにひらく。kanji.js）
+const easy = (kanji, kana) => kanji.map((k, i) => easyKu(k, kana[i]) ?? kana[i]);
 
 export const POEMS = RAW.trim().split('\n').map((line) => {
   const [n, author, kami, shimo, kamiKana, shimoKana, kamiYomi, shimoYomi] = line.split('|');
   return {
     no: Number(n),
     author,
-    kami: split(kami),        // ['秋の田の', 'かりほの庵の', '苫をあらみ']
-    shimo: split(shimo),
+    kami: easy(split(kami), split(kamiKana)),   // ['秋の田の', 'かりほのいほの', 'とまをあらみ']
+    shimo: easy(split(shimo), split(shimoKana)),
+    kamiOrig: split(kami),    // 原文どおりの漢字（参考用）
+    shimoOrig: split(shimo),
     kamiKana: split(kamiKana),
     shimoKana: split(shimoKana),
     kamiYomi: split(kamiYomi),

@@ -18,6 +18,15 @@ POEMS.forEach((p, i) => {
   ok(!/[ゐゑ]/.test(yomi), `${p.no} 読みに ゐゑ が残っていない`);
 });
 
+// 画面の漢字は小4までの配当漢字だけ
+import { ALLOWED, easyKu } from '../js/kanji.js';
+for (const p of POEMS) {
+  [...p.kamiOrig, ...p.shimoOrig].forEach((k, i) => ok(easyKu(k, [...p.kamiKana, ...p.shimoKana][i]) !== null, `${p.no} 漢字とかなの突き合わせ ${k}`));
+  for (const c of [...p.kami, ...p.shimo].join('')) if (/[\u4e00-\u9fff]/.test(c)) ok(ALLOWED.has(c), `${p.no} 配当外の漢字が残っている：${c}`);
+}
+ok(POEM_BY_NO_check(5) === 'もみぢふみ分け' && POEM_BY_NO_check(31, 3) === 'よしのの里に', 'ひらき方の例');
+function POEM_BY_NO_check(no, i = 1) { return [...POEMS[no - 1].kami, ...POEMS[no - 1].shimo][i]; }
+
 // 五色：各20首・重複なし・1〜100を全部カバー
 const seen = new Set();
 for (const c of COLORS) {

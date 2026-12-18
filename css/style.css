@@ -184,6 +184,16 @@ main { padding: 16px max(16px, calc((100% - 1240px) / 2)) 40px; }
 .bt-msg { min-height: 44px; font-weight: 700; padding: 10px 14px; border-radius: 10px; margin-bottom: 10px; background: rgba(255,250,240,.7); }
 .bt-msg.good { background: #e3f4e6; color: #1d6b38; }
 .bt-msg.bad { background: #fbe3df; color: var(--shu); }
+.bt-msg.memo { background: #fff4d6; color: var(--ink); }
+/* 札の位置を覚える時間（読み札の場所に出す） */
+.memo { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; }
+.memo-label { font: 900 clamp(20px, 2.4vw, 26px)/1.4 var(--mincho); color: var(--ink); }
+.memo-sec { font: 900 clamp(64px, 9vw, 96px)/1 var(--mincho); color: var(--fuda, var(--team)); }
+.memo-sec small { font-size: 22px; margin-left: 4px; color: var(--muted); }
+.memo-sec.soon { color: var(--shu); animation: beat 1s infinite; }
+@keyframes beat { 50% { transform: scale(1.08); } }
+.memo-bar { width: 80%; height: 10px; border-radius: 5px; background: rgba(0,0,0,.1); overflow: hidden; }
+.memo-bar i { display: block; height: 100%; width: 100%; background: var(--fuda, var(--team)); transition: width .2s linear; }
 .bt-msg.cpu { background: #fffaf0; color: var(--ink); }
 
 .board { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px;
@@ -326,6 +336,10 @@ hr { border: 0; height: 12px; }
   .yf-author { writing-mode: horizontal-tb; position: static; text-align: right; font-size: 12px; }
   .kimari-tip { min-height: 0; padding: 4px 10px; font-size: 15px; }
   .read-no { display: none; }
+  .memo { flex-direction: row; flex-wrap: wrap; gap: 6px 16px; }
+  .memo-label br { display: none; }
+  .memo-sec { font-size: 44px; }
+  .memo-bar { width: 100%; }
   .bt-msg { min-height: 36px; padding: 6px 10px; margin-bottom: 6px; font-size: 14px; }
   .bt-bar { gap: 6px 10px; padding: 6px 0; }
   .bt-score { padding: 4px 10px; }
