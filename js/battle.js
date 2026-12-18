@@ -1,0 +1,256 @@
+// 対戦モード（あなた 対 CPU、その色の20枚）。
+//
+// CPUが取るタイミングは「読んだ文字数」で決める（音声のON/OFFに左右されない）。
+//   レベル1：下の句を最後まで読み終えてから（＋反応の遅れ）
+//   レベル2：下の句が半分読まれたところで
+//   レベル3：上の句を読み終えたところで
+//   レベル4：決まり字が読まれた瞬間に
+// お手つき（ちがう札にさわる）をしたら、その歌はもう取れない。
+
+import { POEM_BY_NO, COLOR_BY_ID } from './data.js';
+import { kimarijiLengths, kimarijiText } from './kimari.js';
+import { Reader, unlockSpeech, stopSpeech } from './reader.js';
+import { TITLES, LEVELS, pointsForResult, tierOf } from './titles.js';
+import { state, save } from './store.js';
+import { $, esc, show, shuffle, torifudaHTML, Yomifuda, ask } from './ui.js';
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const rand = (a, b) => a + Math.random() * (b - a);
+
+let game = null;
+
+/** CPUが取るまでの条件：読んだ文字数 at に達してから delay ミリ秒 */
+function cpuPlan(level, poem, kimariLen) {
+  const kamiLen = poem.kamiYomi.join('').length;
+  const shimoLen = poem.shimoYomi.join('').length;
+  switch (level) {
+    case 1: return { at: kamiLen + shimoLen, delay: rand(700, 1500) };
+    case 2: return { at: kamiLen + Math.ceil(shimoLen / 2), delay: rand(250, 700) };
+    case 3: return { at: kamiLen, delay: rand(250, 650) };
+    default: return { at: kimariLen, delay: rand(180, 420) };
+  }
+}
+
+export function startBattle(colorId, level) {
+  const color = COLOR_BY_ID.get(colorId);
+  unlockSpeech();
+  const kimari = kimarijiLengths(color.nos);
+  game = {
+    color, level, kimari,
+    order: shuffle(color.nos),          // 読む順
+    board: shuffle(color.nos),          // 場の並び
+    taken: new Map(),                   // no → 'me' | 'cpu'
+    my: 0, cpu: 0, otetsuki: 0,
+    idx: -1, current: null, locked: false, count: 0, kimariAt: 0, kimariTime: 0,
+    cpuTimer: null, finished: false, aborted: false,
+    reactions: [],
+  };
+  const s = state.settings;
+  game.reader = new Reader({ speed: s.speed, voice: s.voice, onProgress: onProgress });
+  game.yf = new Yomifuda($('#yomifuda'), s.display);
+
+  $('#bt-color').textContent = color.label;
+  $('#bt-color').style.background = color.hex;
+  $('#bt-level').textContent = `相手：レベル${level}（${LEVELS[level - 1].name}）`;
+  $('#battle').style.setProperty('--team', color.hex);
+  $('#battle').style.setProperty('--team-soft', color.soft);
+  renderBoard();
+  updateScore();
+  setMsg('はじめます。札をよく見て…', '');
+  show('battle');
+  nextCard();
+}
+
+function renderBoard() {
+  const b = $('#board');
+  b.innerHTML = game.board.map((no) => {
+    const p = POEM_BY_NO.get(no);
+    return `<button class="tf" data-no="${no}" aria-label="取り札 ${esc(p.shimoKana.join(''))}">${torifudaHTML(p)}</button>`;
+  }).join('');
+}
+
+function updateScore() {
+  $('#sc-me').textContent = game.my;
+  $('#sc-cpu').textContent = game.cpu;
+  $('#sc-left').textContent = 20 - game.taken.size;
+  $('#sc-ote').textContent = game.otetsuki ? `お手つき ${game.otetsuki}` : '';
+}
+
+function setMsg(text, kind) {
+  const m = $('#bt-msg');
+  m.textContent = text;
+  m.className = `bt-msg ${kind || ''}`;
+}
+
+async function nextCard() {
+  if (game.aborted) return;
+  game.idx++;
+  if (game.idx >= game.order.length) return finish();
+  const no = game.order[game.idx];
+  const poem = POEM_BY_NO.get(no);
+  game.current = poem;
+  game.locked = false;
+  game.resolved = false;
+  game.count = 0;
+  game.kimariLen = game.kimari.get(no);
+  game.kimariTime = 0;
+  game.plan = cpuPlan(game.level, poem, game.kimariLen);
+  game.cpuFired = false;
+  $('#kimari-tip').textContent = '';
+  $('#kimari-tip').classList.remove('show');
+  $('#read-no').textContent = `${game.idx + 1} / 20 枚目`;
+  game.yf.set(poem, game.color.hex);
+  if (game.idx > 0) setMsg('', '');
+
+  const finished = await game.reader.read(poem, { startDelay: game.idx === 0 ? 1200 : 600 });
+  // 読み終えても誰も取っていなければ、CPUの予定を（まだなら）ここで実行
+  if (finished && !game.resolved && !game.cpuFired) fireCpu();
+}
+
+function onProgress({ seg, inSeg, count }) {
+  if (!game || game.resolved) return;
+  game.count = count;
+  game.yf.reveal(seg, inSeg);
+  if (count === game.kimariLen) {
+    game.kimariTime = performance.now();
+    if (state.settings.showKimari) {
+      const tip = $('#kimari-tip');
+      tip.textContent = `決まり字「${kimarijiText(game.current.no, game.kimariLen)}」`;
+      tip.classList.add('show');
+    }
+  }
+  if (!game.cpuFired && count >= game.plan.at) fireCpu();
+}
+
+function fireCpu() {
+  game.cpuFired = true;
+  const no = game.current.no;
+  game.cpuTimer = setTimeout(() => {
+    if (!game.resolved && game.current?.no === no) resolveCard('cpu');
+  }, game.plan.delay);
+}
+
+function onTap(e) {
+  const btn = e.target.closest('.tf');
+  if (!btn || !game || game.resolved || btn.classList.contains('gone')) return;
+  if (game.idx < 0 || !game.current) return;
+  const no = Number(btn.dataset.no);
+  if (game.locked) {
+    setMsg('お手つきをしたので、この歌はもう取れません', 'bad');
+    return;
+  }
+  if (game.count === 0) return; // まだ1文字も読まれていない
+  if (no === game.current.no) {
+    resolveCard('me');
+  } else {
+    game.locked = true;
+    game.otetsuki++;
+    updateScore();
+    btn.classList.add('miss');
+    setTimeout(() => btn.classList.remove('miss'), 600);
+    setMsg('お手つき！ この歌は取れません', 'bad');
+  }
+}
+
+async function resolveCard(who) {
+  if (game.resolved) return;
+  game.resolved = true;
+  clearTimeout(game.cpuTimer);
+  game.reader.stop();
+  const poem = game.current;
+  game.taken.set(poem.no, who);
+  if (who === 'me') game.my++; else game.cpu++;
+  updateScore();
+  game.yf.revealAll();
+
+  const btn = $(`#board .tf[data-no="${poem.no}"]`);
+  btn.classList.add(who === 'me' ? 'take-me' : 'take-cpu');
+  if (who === 'me') {
+    let note = '取った！';
+    if (game.kimariTime) {
+      const sec = (performance.now() - game.kimariTime) / 1000;
+      game.reactions.push(sec);
+      note += `　決まり字から ${sec.toFixed(2)} 秒`;
+    } else {
+      note += '　決まり字より前に取れた！';
+      game.reactions.push(0);
+    }
+    setMsg(note, 'good');
+  } else {
+    setMsg(`相手が取りました　（${game.yf.poem.kami[0]}… → ${poem.shimoKana[0]}…）`, 'cpu');
+  }
+  const tip = $('#kimari-tip');
+  tip.textContent = `決まり字「${kimarijiText(poem.no, game.kimariLen)}」`;
+  tip.classList.add('show');
+
+  await sleep(who === 'cpu' ? 2300 : 1700);
+  btn.classList.add('gone');
+  if (!game.aborted) nextCard();
+}
+
+function finish() {
+  game.finished = true;
+  stopSpeech();
+  const { color, level, my, cpu } = game;
+  const before = state.points[color.id];
+  const tierBefore = tierOf(before);
+  const r = pointsForResult({ level, my, cpu, tier: tierBefore });
+  state.points[color.id] = before + r.points;
+  const tierAfter = tierOf(state.points[color.id]);
+  const rec = state.record[color.id];
+  rec[r.result]++;
+  if (r.result === 'win') rec.bestLevel = Math.max(rec.bestLevel, level);
+  save();
+
+  const head = { win: '勝ち', lose: '負け', draw: '引き分け' }[r.result];
+  const next = TITLES[tierAfter + 1];
+  const pct = next ? Math.round(((state.points[color.id] - TITLES[tierAfter].need) / (next.need - TITLES[tierAfter].need)) * 100) : 100;
+  const missed = game.order.filter((no) => game.taken.get(no) === 'cpu').map((no) => POEM_BY_NO.get(no));
+  const avg = game.reactions.length ? game.reactions.reduce((a, b) => a + b, 0) / game.reactions.length : null;
+
+  $('#result-body').innerHTML = `
+    <div class="res-head ${r.result}" style="--team:${color.hex}">
+      <span class="res-color">${esc(color.label)}・レベル${level}</span>
+      <strong>${head}</strong>
+      <span class="res-score">${my} − ${cpu}</span>
+    </div>
+    <div class="res-points">
+      <div class="big">+${r.points}<small>点</small></div>
+      <ul>${r.reasons.map((x) => `<li>${esc(x)}</li>`).join('') || '<li>得点なし（次はがんばろう）</li>'}</ul>
+      ${game.otetsuki ? `<p class="muted">お手つき ${game.otetsuki} 回</p>` : ''}
+      ${avg !== null ? `<p class="muted">決まり字から取るまで 平均 ${avg.toFixed(2)} 秒</p>` : ''}
+    </div>
+    ${tierAfter > tierBefore ? `<div class="promote" style="--team:${color.hex}">
+        <span>昇格！</span><strong>${esc(color.name)}の${esc(TITLES[tierAfter].name)}</strong>
+        <small>${tierAfter + 1}段目／20段</small></div>` : ''}
+    <div class="res-title">
+      <div>いまの称号：<strong>${esc(color.name)}の${esc(TITLES[tierAfter].name)}</strong>（${tierAfter + 1}段）</div>
+      <div class="bar"><i style="width:${pct}%;background:${color.hex}"></i></div>
+      <div class="muted">${next ? `次の「${esc(next.name)}」まで あと ${next.need - state.points[color.id]} 点` : '最高位に到達！'}</div>
+    </div>
+    ${missed.length ? `<div class="res-missed"><h3>相手に取られた札（おさらいしよう）</h3>
+      <ul>${missed.map((p) => `<li><b>${esc(kimarijiText(p.no, game.kimari.get(p.no)))}</b>
+        <span>${esc(p.kami.join(' '))}</span><span class="sh">${esc(p.shimo.join(' '))}</span></li>`).join('')}</ul></div>` : ''}
+  `;
+  $('#res-again').onclick = () => startBattle(color.id, level);
+  show('result');
+}
+
+export async function quitBattle() {
+  if (!game || game.finished) return true;
+  game.reader.stop();
+  clearTimeout(game.cpuTimer);
+  const yes = await ask('対戦をやめますか？（この対戦の得点は入りません）', 'やめる', 'つづける');
+  if (!yes) {
+    // つづける：同じ歌をはじめから読み直す
+    if (!game.resolved) { game.idx--; nextCard(); }
+    return false;
+  }
+  game.aborted = true;
+  clearTimeout(game.cpuTimer);
+  return true;
+}
+
+export function initBattle() {
+  $('#board').addEventListener('pointerdown', onTap);
+}

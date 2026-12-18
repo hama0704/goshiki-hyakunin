@@ -1,0 +1,79 @@
+// データと仕組みの検査。 node tests/check.mjs
+import { POEMS, COLORS } from '../js/data.js';
+import { kimarijiLengths, kimarijiText } from '../js/kimari.js';
+import { TypingMatcher } from '../js/romaji.js';
+import { TITLES, pointsForResult, tierOf } from '../js/titles.js';
+
+let fail = 0;
+const ok = (cond, msg) => { if (!cond) { fail++; console.log('NG:', msg); } };
+
+// 100首そろっているか・句の数
+ok(POEMS.length === 100, '100首ある');
+POEMS.forEach((p, i) => {
+  ok(p.no === i + 1, `番号順 ${p.no}`);
+  for (const k of ['kami', 'kamiKana', 'kamiYomi']) ok(p[k].length === 3, `${p.no} ${k} は3句 (${p[k].join('/')})`);
+  for (const k of ['shimo', 'shimoKana', 'shimoYomi']) ok(p[k].length === 2, `${p.no} ${k} は2句 (${p[k].join('/')})`);
+  const yomi = [...p.kamiYomi, ...p.shimoYomi].join('');
+  ok(/^[ぁ-ゖー]+$/.test(yomi), `${p.no} 読みはひらがなのみ`);
+  ok(!/[ゐゑ]/.test(yomi), `${p.no} 読みに ゐゑ が残っていない`);
+});
+
+// 五色：各20首・重複なし・1〜100を全部カバー
+const seen = new Set();
+for (const c of COLORS) {
+  ok(c.nos.length === 20, `${c.name} は20首`);
+  c.nos.forEach((n) => { ok(!seen.has(n), `${n} が重複`); seen.add(n); });
+}
+ok(seen.size === 100, '五色で100首すべて');
+
+// 決まり字（100首）が一般に知られるものと一致するか、いくつか確認
+const all = kimarijiLengths(POEMS.map((p) => p.no));
+const expect100 = { 87: 'む', 18: 'す', 22: 'ふ', 77: 'せ', 70: 'さ', 81: 'ほ', 57: 'め',
+  31: 'あさぼらけあ', 64: 'あさぼらけう', 50: 'きみがためお', 15: 'きみがためは', 76: 'わたのはらこ', 11: 'わたのはらや',
+  44: 'おうこ', 95: 'おおけ', 62: 'よを', 35: 'ひとわ', 99: 'ひとも', 1: 'あきの', 79: 'あきか', 3: 'あし', 17: 'ちは' };
+for (const [no, k] of Object.entries(expect100)) {
+  ok(kimarijiText(+no, all.get(+no)) === k, `100首の決まり字 ${no}: ${kimarijiText(+no, all.get(+no))} (期待 ${k})`);
+}
+// 青札の中では「きみがため」は「きみ」で決まる
+const ao = kimarijiLengths(COLORS[0].nos);
+ok(kimarijiText(50, ao.get(50)) === 'きみ', `青札の 50 は きみ (${kimarijiText(50, ao.get(50))})`);
+for (const c of COLORS) {
+  const m = kimarijiLengths(c.nos);
+  console.log(c.name, c.nos.map((n) => kimarijiText(n, m.get(n))).join(' '));
+}
+
+// タイピング：いろいろな打ち方を受け付けるか
+function typeAll(kana, keys) {
+  const m = new TypingMatcher(kana);
+  for (const ch of keys) if (!m.input(ch)) return false;
+  return m.done;
+}
+const cases = [
+  ['しんぶん', 'sinbun'], ['しんぶん', 'shinnbunn'], ['きょう', 'kyou'], ['きょう', 'kixyou'],
+  ['ちょう', 'tyou'], ['ちょう', 'chou'], ['かっぱ', 'kappa'], ['かっぱ', 'kaxtupa'], ['つ', 'tsu'],
+  ['をとめ', 'otome'], ['をとめ', 'wotome'], ['こんや', 'konnya'], ['ふじ', 'fuzi'], ['ふじ', 'huji'],
+  ['あんな', 'annna'], ['いでそよひとを', 'idesoyohitowo'], ['ぢ', 'di'], ['じゃ', 'ja'], ['じゃ', 'zya'],
+];
+for (const [k, r] of cases) ok(typeAll(k, r), `タイピング ${k} ← ${r}`);
+ok(!typeAll('こんや', 'konya'), 'こんや を konya で打つと「こにゃ」になるので不可');
+ok(!typeAll('あんな', 'anna'), 'あんな を anna では足りない');
+{ const m = new TypingMatcher('か'); ok(!m.input('x') && !m.done, '間違いキーは拒否'); }
+// 全100首が「表示どおりのローマ字ガイド」で打ち切れるか
+for (const p of POEMS) {
+  const kana = [...p.kamiYomi, ...p.shimoYomi].join('');
+  const m = new TypingMatcher(kana);
+  const guide = m.guide();
+  ok(typeAll(kana, guide), `${p.no} をガイドどおり打てる (${guide})`);
+}
+
+// 称号
+ok(TITLES.length === 20, '称号20段階');
+ok(tierOf(0) === 0 && tierOf(TITLES[19].need) === 19, 'tierOf');
+// 15段（index14）以上で、レベル1・2はほとんど点が入らない
+const low = pointsForResult({ level: 2, my: 15, cpu: 5, tier: 14 });
+const high = pointsForResult({ level: 4, my: 15, cpu: 5, tier: 14 });
+ok(low.points < 10 && high.points > 500, `15段以上の点 L2=${low.points} L4=${high.points}`);
+console.log('L1..L4 15-5 勝ち:', [1, 2, 3, 4].map((level) => pointsForResult({ level, my: 15, cpu: 5, tier: 0 }).points).join(' / '));
+
+console.log(fail ? `\n${fail} 件 NG` : '\nすべてOK');
+process.exit(fail ? 1 : 0);

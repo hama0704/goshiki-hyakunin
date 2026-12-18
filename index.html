@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>五色百人一首 ひとり稽古</title>
+<meta name="claude:search" content="五色百人一首をひとりで練習できるブラウザゲーム。青・桃・黄・緑・橙の各20枚で、4段階の強さのCPUとかるた対戦し、勝つほど色ごとに20段階の和風の称号が上がる。読み札に文字が音声に合わせて現れる。決まり字クイズなどの暗記モードと、歌をローマ字で打つタイピングモードもある。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@500;700;900&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="top">
+  <button class="brand" data-go="home" aria-label="ホームへ">
+    <span class="brand-dots"><i style="background:#2f6fd1"></i><i style="background:#e0578f"></i><i style="background:#d9a300"></i><i style="background:#2e9a5b"></i><i style="background:#ec7a1c"></i></span>
+    五色百人一首 <small>ひとり稽古</small>
+  </button>
+  <nav>
+    <button data-go="setup">対戦</button>
+    <button data-go="learn">おぼえる</button>
+    <button data-go="typing">タイピング</button>
+    <button data-go="settings">設定</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ホーム -->
+  <section id="home" class="view">
+    <div class="hero">
+      <div class="hero-text">
+        <h1>五色の札で、<br>ひとり稽古。</h1>
+        <p>青・桃・黄・緑・橙。色ごとの20枚で、強さを選べる相手と勝負しよう。勝つほど称号が上がります。</p>
+        <div class="row">
+          <button class="btn primary big-btn" data-go="setup">対戦をはじめる</button>
+          <button class="btn ghost" data-go="learn">歌をおぼえる</button>
+          <button class="btn ghost" data-go="typing">タイピング</button>
+        </div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <span class="fan f1">あ<br>き<br>の</span><span class="fan f2">は<br>る<br>す</span><span class="fan f3">ち<br>は<br>や</span><span class="fan f4">せ<br>を<br>は</span><span class="fan f5">む<br>ら<br>さ</span>
+      </div>
+    </div>
+
+    <div class="band">
+      <div class="band-head"><h2>あなたの称号</h2><span id="home-total" class="muted"></span></div>
+      <div id="title-cards" class="title-cards"></div>
+      <details class="title-list">
+        <summary>称号の一覧（20段）を見る</summary>
+        <div class="scroll"><table id="title-table"></table></div>
+        <p class="muted">16段より上は、レベル3・4の相手に勝たないと届きません。15段に達した色では、レベル1・2に勝っても点は1/10になります。</p>
+      </details>
+    </div>
+  </section>
+
+  <!-- 対戦の準備 -->
+  <section id="setup" class="view" hidden>
+    <h2>対戦の準備</h2>
+    <div id="setup-colors" class="tabs"></div>
+    <p id="setup-now" class="setup-now"></p>
+    <div id="setup-levels" class="levels"></div>
+    <p id="setup-note" class="muted"></p>
+    <button id="setup-start" class="btn primary big-btn">この相手と対戦する</button>
+  </section>
+
+  <!-- 対戦 -->
+  <section id="battle" class="view" hidden>
+    <div class="bt-bar">
+      <span id="bt-color" class="bt-color"></span>
+      <span id="bt-level" class="bt-level"></span>
+      <span class="bt-score">あなた <b id="sc-me">0</b> − <b id="sc-cpu">0</b> 相手</span>
+      <span class="muted">残り <span id="sc-left">20</span> 枚</span>
+      <span id="sc-ote" class="ote"></span>
+      <button id="bt-quit" class="btn ghost small">やめる</button>
+    </div>
+    <div class="bt-field">
+      <div class="bt-reader">
+        <div class="read-no" id="read-no"></div>
+        <div id="yomifuda" class="yomifuda"></div>
+        <div id="kimari-tip" class="kimari-tip" aria-live="polite"></div>
+      </div>
+      <div class="bt-board-wrap">
+        <div id="bt-msg" class="bt-msg" aria-live="polite"></div>
+        <div id="board" class="board"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 結果 -->
+  <section id="result" class="view" hidden>
+    <div id="result-body"></div>
+    <div class="row center">
+      <button class="btn ghost" data-go="home">ホームへ</button>
+      <button class="btn ghost" data-go="setup">相手を変える</button>
+      <button id="res-again" class="btn primary">もう一度</button>
+    </div>
+  </section>
+
+  <!-- おぼえる -->
+  <section id="learn" class="view" hidden>
+    <h2>おぼえる</h2>
+    <div id="learn-tabs" class="tabs"></div>
+    <div id="learn-main"></div>
+  </section>
+
+  <!-- タイピング -->
+  <section id="typing" class="view" hidden>
+    <h2>タイピング</h2>
+    <div id="typing-main"></div>
+    <input id="ty-input" class="ty-input" type="text" inputmode="latin" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="タイピング入力">
+  </section>
+
+  <!-- 設定 -->
+  <section id="settings" class="view" hidden>
+    <h2>設定</h2>
+    <div id="settings-main" class="settings"></div>
+  </section>
+</main>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
