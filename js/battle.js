@@ -7,7 +7,7 @@
 //   レベル4：決まり字が読まれた瞬間に
 // お手つき（ちがう札にさわる）をしたら、その歌はもう取れない。
 
-import { POEM_BY_NO, COLOR_BY_ID, fullLabel } from './data.js';
+import { POEMS, POEM_BY_NO, COLOR_BY_ID, fullLabel } from './data.js';
 import { kimarijiLengths, kimarijiText } from './kimari.js';
 import { Reader, unlockSpeech, stopSpeech } from './reader.js';
 import { TITLES, LEVELS, pointsForResult, tierOf } from './titles.js';
@@ -18,6 +18,16 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const rand = (a, b) => a + Math.random() * (b - a);
 
 let game = null;
+
+// 百首すべてを並べたときの決まり字（本来の決まり字）。色の中の決まり字と並べて見せる
+const KIMARI_100 = kimarijiLengths(POEMS.map((p) => p.no));
+
+function kimariTipHTML(no, colorLen) {
+  const inColor = kimarijiText(no, colorLen);
+  const all = kimarijiText(no, KIMARI_100.get(no));
+  return `<span class="kt-head">決まり字</span><span class="kt-row"><small>${esc(game.color.name)}札の中</small><b>${esc(inColor)}</b></span>`
+    + `<span class="kt-row all"><small>百首では</small><b>${esc(all)}</b></span>`;
+}
 
 /** CPUが取るまでの条件：読んだ文字数 at に達してから delay ミリ秒 */
 function cpuPlan(level, poem, kimariLen) {
@@ -57,6 +67,8 @@ export function startBattle(colorId, level) {
   renderBoard();
   updateScore();
   show('battle');
+  fitBoard();
+  setTimeout(fitBoard, 400); // 文字の読み込みで上の高さが変わることがあるため、もう一度
   memorize(game);
 }
 
@@ -145,7 +157,7 @@ function onProgress({ seg, inSeg, count }) {
     game.kimariTime = performance.now();
     if (state.settings.showKimari) {
       const tip = $('#kimari-tip');
-      tip.textContent = `決まり字「${kimarijiText(game.current.no, game.kimariLen)}」`;
+      tip.innerHTML = kimariTipHTML(game.current.no, game.kimariLen);
       tip.classList.add('show');
     }
   }
@@ -210,7 +222,7 @@ async function resolveCard(who) {
     setMsg(`相手が取りました　（${game.yf.poem.kami[0]}… → ${poem.shimoKana[0]}…）`, 'cpu');
   }
   const tip = $('#kimari-tip');
-  tip.textContent = `決まり字「${kimarijiText(poem.no, game.kimariLen)}」`;
+  tip.innerHTML = kimariTipHTML(poem.no, game.kimariLen);
   tip.classList.add('show');
 
   await sleep(who === 'cpu' ? 2300 : 1700);
@@ -259,7 +271,7 @@ function finish() {
       <div class="muted">${next ? `次の「${esc(next.name)}」まで あと ${next.need - state.points[color.id]} 点` : '最高位に到達！'}</div>
     </div>
     ${missed.length ? `<div class="res-missed"><h3>相手に取られた札（おさらいしよう）</h3>
-      <ul>${missed.map((p) => `<li><b>${esc(kimarijiText(p.no, game.kimari.get(p.no)))}</b>
+      <ul>${missed.map((p) => `<li><b>${esc(kimarijiText(p.no, game.kimari.get(p.no)))}<small>百首：${esc(kimarijiText(p.no, KIMARI_100.get(p.no)))}</small></b>
         <span>${esc(p.kami.join(' '))}</span><span class="sh">${esc(p.shimo.join(' '))}</span></li>`).join('')}</ul></div>` : ''}
   `;
   $('#res-again').onclick = () => startBattle(color.id, level);
@@ -281,6 +293,27 @@ export async function quitBattle() {
   return true;
 }
 
+/**
+ * 20枚の札が、スクロールしなくても画面の高さにちょうど収まる大きさにする。
+ * iPad の縦・横、Safari のツールバーの有無など、実際に使える高さから毎回計算する。
+ */
+function fitBoard() {
+  const b = $('#board');
+  if (!b || $('#battle').hidden) return;
+  b.style.width = '';
+  const cs = getComputedStyle(b);
+  const cols = cs.gridTemplateColumns.split(' ').length;
+  const rows = Math.ceil(20 / cols);
+  const gap = parseFloat(cs.rowGap) || 8;
+  const avail = window.innerHeight - b.getBoundingClientRect().top - 12;
+  const cardH = (avail - gap * (rows - 1)) / rows;
+  const width = cols * cardH * (52 / 73) + gap * (cols - 1);
+  const full = b.parentElement.clientWidth;
+  b.style.width = `${Math.round(Math.min(full, Math.max(width, Math.min(full, 300))))}px`;
+}
+
 export function initBattle() {
   $('#board').addEventListener('pointerdown', onTap);
+  addEventListener('resize', () => requestAnimationFrame(fitBoard));
+  addEventListener('orientationchange', () => setTimeout(fitBoard, 300));
 }
