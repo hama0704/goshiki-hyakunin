@@ -6,7 +6,7 @@
 
 import { POEM_BY_NO, COLORS, COLOR_BY_ID, fullLabel } from './data.js';
 import { kimarijiLengths, kimarijiText, kamiYomiFlat } from './kimari.js';
-import { speakOnce, unlockSpeech } from './reader.js';
+import { readAloud, stopReadAloud, unlockSpeech } from './reader.js';
 import { state, save } from './store.js';
 import { $, esc, show, shuffle, torifudaHTML } from './ui.js';
 
@@ -102,7 +102,7 @@ function renderQuestion() {
   } else if (quiz.type === 'k2s') {
     prompt = `<div class="q-label">上の句に続く取り札は？ <button class="btn small" data-say="${no}k">▶ もう一度</button></div>
       <div class="q-kami">${esc(p.kami.join('　'))}</div>`;
-    if (state.settings.voice) speakOnce(p.kamiYomi.join(' '), state.settings.speed);
+    if (state.settings.voice) readAloud(p, { speed: state.settings.speed, kamiOnly: true });
   } else {
     prompt = `<div class="q-label">この取り札の上の句は？</div>
       <div class="q-tf"><div class="tf static" style="--team:${c.hex}">${torifudaHTML(p)}</div></div>`;
@@ -166,8 +166,7 @@ export function initLearn() {
       unlockSpeech();
       const id = say.dataset.say;
       const p = POEM_BY_NO.get(parseInt(id, 10));
-      const text = id.endsWith('k') ? p.kamiYomi.join(' ') : [...p.kamiYomi, ...p.shimoYomi].join(' ');
-      speakOnce(text, state.settings.speed);
+      readAloud(p, { speed: state.settings.speed, kamiOnly: id.endsWith('k') });
       return;
     }
     const ch = e.target.closest('.choice');
@@ -175,7 +174,7 @@ export function initLearn() {
     const act = e.target.closest('[data-act]')?.dataset.act;
     if (!act) return;
     if (act === 'list') renderList();
-    else if (act === 'back') renderLearnHome();
+    else if (act === 'back') { stopReadAloud(); renderLearnHome(); }
     else if (act === 'qnext') { quiz.i++; renderQuestion(); }
     else if (act === 'qend') renderQuizEnd();
     else startQuiz(act);

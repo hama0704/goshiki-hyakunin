@@ -1,13 +1,13 @@
 // 画面の切り替え・ホーム（称号一覧）・対戦の準備・設定。
 
-import { COLORS, COLOR_BY_ID, fullLabel } from './data.js';
+import { COLORS, COLOR_BY_ID, POEM_BY_NO, fullLabel } from './data.js';
 import { TITLES, LEVELS, tierOf, LOW_LEVEL_CAP_TIER } from './titles.js';
 import { state, save, resetAll } from './store.js';
 import { $, esc, show, ask } from './ui.js';
 import { startBattle, quitBattle, initBattle } from './battle.js';
 import { openLearn, initLearn, learnedCount } from './learn.js';
 import { openTyping, initTyping, stopTyping } from './typing.js';
-import { speechAvailable, unlockSpeech, speakOnce, stopSpeech } from './reader.js';
+import { speechAvailable, unlockSpeech, readAloud, stopReadAloud, stopSpeech } from './reader.js';
 
 let setupColor = 'ao';
 let setupLevel = 2;
@@ -86,6 +86,7 @@ function renderSettings() {
 }
 
 function go(view) {
+  stopReadAloud();
   stopSpeech();
   if (view !== 'typing') stopTyping();
   if (view === 'home') { renderHome(); show('home'); }
@@ -139,7 +140,7 @@ function init() {
       renderSettings();
     } else if (b.dataset.act === 'test') {
       unlockSpeech();
-      speakOnce('あきのたの かりほのいおの とまをあらみ', state.settings.speed);
+      readAloud(POEM_BY_NO.get(1), { speed: state.settings.speed });
     } else if (b.dataset.act === 'reset') {
       if (await ask('得点・称号・覚えた度・タイピング記録をすべて消します。元にはもどせません。', '消す', 'やめる')) {
         resetAll();
