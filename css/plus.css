@@ -1,0 +1,129 @@
+/* 追加機能（チャレンジ・ハンター・ボス・図鑑）の見た目。色や文字は style.css の変数を使う */
+.px ruby rt, #home-plus ruby rt { font: 700 10px/1 var(--gothic); }
+.px-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 10px; }
+.px-head h2 { margin: 4px auto 4px 0; }
+.px-total { font-weight: 700; }
+.px-total b { font: 900 24px/1 var(--mincho); color: var(--shu); }
+.px .chip:disabled { opacity: .45; cursor: not-allowed; }
+.px .big-btn { margin: 8px 0; }
+.px-best { background: #fffaf0; border-radius: 12px; padding: 10px 16px; }
+.px-best strong { font: 900 22px/1 var(--mincho); color: var(--shu); }
+.px-note { background: #fbe3df; color: #8e2a1f; border-radius: 10px; padding: 10px 14px; font-weight: 700; }
+.px-praise { font: 700 18px/1.5 var(--mincho); background: #fff4d6; border: 2px solid var(--kin); border-radius: 12px; padding: 8px 16px; width: fit-content; max-width: 100%; margin: 8px auto; }
+#zukan > .px-praise { margin-left: 0; }
+.px-stats { list-style: none; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.px-stats li { background: #fff; border-radius: 12px; padding: 10px 18px; min-width: 110px; }
+.px-stats small, .ch-stat small { display: block; font: 700 12px/1.3 var(--gothic); color: var(--muted); }
+.px-stats b { font: 900 26px/1.2 var(--mincho); }
+.px-state { display: inline-block; white-space: nowrap; font: 700 12px/20px var(--gothic); border-radius: 10px; padding: 0 8px; background: #ebe4d6; color: #574d43; }
+.px-state.s-doing, .px-state.s-open { background: #dce8fb; color: #1f4f9c; }
+.px-state.s-almost { background: #fdf1c7; color: #6f5200; }
+.px-state.s-clear { background: #d9f2e3; color: #1d6b38; }
+
+/* ホームの入口 */
+.pcards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+.pcard { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; border: 0; border-radius: 14px; padding: 14px; background: #fffaf0; box-shadow: 0 3px 0 rgba(0,0,0,.1); }
+.pc-icon { flex: none; width: 56px; height: 74px; display: grid; place-items: center; border-radius: 6px; background: #fffdf6; border: 5px solid var(--shu); color: var(--shu); font: 900 26px/1 var(--mincho); }
+.pcard[data-go="hunter"] .pc-icon { border-color: #2e8a52; color: #23703f; }
+.pcard[data-go="boss"] .pc-icon { border-color: var(--ai); color: var(--ai); }
+.pcard[data-go="zukan"] .pc-icon { border-color: var(--kin); color: #80601a; }
+.pc-body { display: flex; flex-direction: column; gap: 3px; flex: 1; font-size: 14px; }
+.pc-body b { font: 900 20px/1.4 var(--mincho); }
+.pc-now { font-weight: 700; color: var(--shu); }
+.pc-wide { --team: var(--kin); }
+
+/* 60秒チャレンジ */
+#challenge.playing { margin: -16px calc(-1 * max(16px, calc((100% - 1240px) / 2))) 0; padding: 0 max(12px, calc((100% - 1240px) / 2)) 12px;
+  background: linear-gradient(90deg, rgba(0,0,0,.04) 1px, transparent 1px) 0 0 / 34px 100%, var(--tatami); min-height: calc(100vh - 60px); }
+.ch-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 0; }
+.ch-bar .btn { margin-left: auto; min-height: 44px; }
+.ch-time, .ch-stat { background: #fffaf0; border-radius: 10px; padding: 4px 14px; font-family: var(--mincho); }
+.ch-stat { min-width: 76px; text-align: center; }
+.ch-stat b { font: 900 22px/1.1 var(--mincho); }
+.ch-stat.hot { background: #fff0c2; box-shadow: 0 0 0 2px var(--kin); }
+.ch-time { padding-block: 8px; }
+.ch-time b { display: inline-block; min-width: 1.7em; text-align: center; font: 900 32px/1 var(--mincho); }
+.ch-time.soon { background: #fff0c2; box-shadow: 0 0 0 3px var(--shu); }
+.ch-time.soon b { color: var(--shu); }
+.ch-left { flex-basis: 100%; height: 10px; }
+.ch-ear { font: 900 72px/1 var(--mincho); color: var(--fuda, var(--team)); }
+#ch-board .tf.take-me::after, #hunter .choice.right::after { content: '✓'; position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: #1d7a41; color: #fff; font: 900 18px/1 var(--gothic); }
+#hunter .choice { position: relative; }
+#ch-board .tf:focus-visible { outline: 4px solid var(--ai); outline-offset: 1px; z-index: 1; }
+
+/* 苦手札ハンター */
+.px-colors { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.px-color { display: grid; gap: 2px; text-align: left; border: 3px solid transparent; border-left: 8px solid var(--team); border-radius: 12px; padding: 10px; background: var(--team-soft); font-size: 14px; }
+.px-color.on { border-color: var(--team); }
+.px-color b { font: 900 18px/1.3 var(--mincho); }
+.px-color strong { font: 900 22px/1 var(--mincho); color: var(--shu); }
+.px-cards { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 8px; text-align: left; }
+.px-cards li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 8px; background: #fff; border-left: 6px solid var(--team); border-radius: 10px; padding: 8px 12px; }
+.px-cards b { font: 700 18px/1.4 var(--mincho); }
+.px-cards li > span:last-child:not(.px-state) { flex-basis: 100%; font-size: 13px; color: var(--muted); }
+
+/* 五色ボスバトル */
+.crest { flex: none; width: 64px; height: 64px; }
+.boss-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.boss-card, .boss-final { background: var(--team-soft, #fffaf0); border-top: 8px solid var(--team); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.boss-final { --team: var(--ai); background: #fffaf0; align-items: flex-start; }
+.boss-top { display: flex; align-items: center; gap: 12px; }
+.boss-top h3, .boss-top p { margin: 0; }
+.stage { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; text-align: left; border: 2px solid var(--team); border-radius: 10px; background: #fff; padding: 8px 12px; min-height: 60px; }
+.stage b { font: 900 17px/1.3 var(--mincho); }
+.stage small { grid-row: 2; grid-column: 1 / -1; color: var(--muted); font-size: 12px; }
+.stage.st-open { box-shadow: 0 3px 0 var(--team); }
+.stage.st-locked { border-style: dashed; border-color: #a39b8e; background: #f3eee3; color: #6d6257; cursor: not-allowed; }
+.boss-result { text-align: center; background: #fffaf0; border: 4px double var(--muted); border-radius: 16px; padding: 14px; margin: 8px 0; }
+.boss-result.win { border-color: var(--kin); background: #fff8e4; }
+.boss-result strong { display: block; font: 900 30px/1.6 var(--mincho); color: var(--shu); }
+.boss-result .crest { width: 96px; height: 96px; }
+.boss-result .row { justify-content: center; }
+
+/* 図鑑 */
+.zk-sum { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.zk-all { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-weight: 700; --team: var(--kin); }
+.zk-all b { font: 900 40px/1 var(--mincho); color: var(--shu); }
+.zk-all .bar { flex-basis: 100%; height: 12px; }
+.zk-one { background: #fffaf0; border-left: 6px solid var(--team); border-radius: 10px; padding: 8px 12px; font-size: 13px; display: flex; flex-direction: column; justify-content: space-between; }
+.zk-one b { font: 900 24px/1.3 var(--mincho); }
+.zk-one small { font-size: 13px; }
+.zk-badges { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.zk-badges li { background: #efe8da; color: #574d43; border-radius: 10px; padding: 6px 12px; font-weight: 700; }
+.zk-badges li.got { background: #fff4d6; color: var(--ink); box-shadow: 0 0 0 2px var(--kin); }
+.zk-badges small { margin-left: 6px; color: var(--shu); }
+.zk-filter { display: grid; gap: 10px; margin: 14px 0; }
+.zk-search { font-weight: 700; }
+.zk-search input { font: 16px var(--gothic); width: min(100%, 320px); min-height: 44px; border: 2px solid var(--ai); border-radius: 10px; padding: 6px 12px; background: #fff; color: var(--ink); }
+.zk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.zk-card { display: grid; justify-items: start; gap: 4px; text-align: left; border: 2px solid #d8cfbd; border-radius: 10px; background: #f3eee3; padding: 8px 10px; min-height: 92px; }
+.zk-card small { color: var(--muted); }
+.zk-card b { font: 700 18px/1.3 var(--mincho); }
+.zk-card.z-doing { background: #fff; border-color: var(--team); }
+.zk-card.z-learned { background: var(--team-soft); border: 3px solid var(--team); }
+.zk-detail { display: flex; flex-wrap: wrap; gap: 20px; background: var(--team-soft); border-left: 10px solid var(--team); border-radius: 16px; padding: 18px; margin-bottom: 14px; }
+.zk-fuda { position: relative; height: fit-content; }
+.zk-stamp { position: absolute; right: -10px; bottom: -8px; width: 58px; height: 58px; display: grid; place-items: center; border-radius: 50%; border: 3px solid var(--shu); background: rgba(255,250,240,.94); color: var(--shu); font: 900 14px/1 var(--mincho); transform: rotate(-12deg); }
+.zk-detail dl { flex: 1 1 300px; margin: 0; display: grid; grid-template-columns: 5em minmax(0, 1fr); gap: 8px 12px; align-items: baseline; }
+.zk-detail dt { font-weight: 700; color: #574d43; font-size: 14px; }
+.zk-detail dd { margin: 0; }
+.zk-detail dd small { color: #574d43; }
+.zk-ku { font: 700 19px/1.5 var(--mincho); }
+.zk-kimari { font: 900 24px/1 var(--mincho); color: var(--shu); }
+
+@media (max-width: 900px) {
+  .boss-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pcards { grid-template-columns: minmax(0, 1fr); }
+  .px-colors, .zk-sum { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .boss-grid { grid-template-columns: minmax(0, 1fr); }
+  .px-colors, .zk-sum { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .zk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ch-bar { gap: 6px; }
+  .ch-time, .ch-stat { padding: 4px 8px; }
+  .ch-stat { min-width: 54px; }
+  .ch-stat b { font-size: 18px; }
+  .ch-time b { font-size: 24px; }
+  .ch-bar .btn { padding: 4px 10px; }
+}

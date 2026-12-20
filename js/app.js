@@ -1,14 +1,15 @@
 // 画面の切り替え・ホーム（称号一覧）・対戦の準備・設定。
 
-import { COLORS, COLOR_BY_ID, POEM_BY_NO, fullLabel } from './data.js?v=202612201514';
-import { TITLES, LEVELS, tierOf, LOW_LEVEL_CAP_TIER } from './titles.js?v=202612201514';
-import { levelOf } from './tylevel.js?v=202612201514';
-import { state, save, resetAll } from './store.js?v=202612201514';
-import { $, esc, show, ask } from './ui.js?v=202612201514';
-import { startBattle, quitBattle, initBattle } from './battle.js?v=202612201514';
-import { openLearn, initLearn, learnedCount } from './learn.js?v=202612201514';
-import { openTyping, initTyping, stopTyping, levelCard } from './typing.js?v=202612201514';
-import { speechAvailable, unlockSpeech, readAloud, stopReadAloud, stopSpeech } from './reader.js?v=202612201514';
+import { COLORS, COLOR_BY_ID, POEM_BY_NO, fullLabel } from './data.js?v=202612201529';
+import { TITLES, LEVELS, tierOf, LOW_LEVEL_CAP_TIER } from './titles.js?v=202612201529';
+import { levelOf } from './tylevel.js?v=202612201529';
+import { state, save, resetAll } from './store.js?v=202612201529';
+import { $, esc, show, ask } from './ui.js?v=202612201529';
+import { startBattle, quitBattle, initBattle, isBossBattle } from './battle.js?v=202612201529';
+import { openLearn, initLearn, learnedCount } from './learn.js?v=202612201529';
+import { openTyping, initTyping, stopTyping, levelCard } from './typing.js?v=202612201529';
+import { speechAvailable, unlockSpeech, readAloud, stopReadAloud, stopSpeech } from './reader.js?v=202612201529';
+import { initPlus, openPlus, quitPlus, leavePlus, renderPlusHome, plusSettingsHTML, clearPlus } from './plus.js?v=202612201529';
 
 let setupColor = 'ao';
 let setupLevel = 2;
@@ -22,6 +23,7 @@ function titleOf(colorId) {
 }
 
 function renderHome() {
+  renderPlusHome();
   $('#title-cards').innerHTML = COLORS.map((c) => {
     const { pts, t, next, pct } = titleOf(c.id);
     const r = state.record[c.id];
@@ -86,24 +88,29 @@ function renderSettings() {
     <div class="set-row"><span>音声のテスト</span><button class="btn ghost" data-act="test">▶ あきのたの</button></div>
     <hr>
     <div class="set-row"><span>記録をすべて消す</span><button class="btn danger" data-act="reset">リセット</button></div>
-    <p class="muted">得点・称号・覚えた度・タイピングのレベルと記録は、この端末のこのブラウザに保存されます。</p>`;
+    <p class="muted">得点・称号・覚えた度・タイピングのレベルと記録は、この端末のこのブラウザに保存されます。</p>
+    ${plusSettingsHTML()}`;
 }
 
-function go(view) {
+/** d：押したボタンの data-*（追加機能の画面で、色や札の指定に使う） */
+function go(view, d = {}) {
+  leavePlus();
   stopReadAloud();
   stopSpeech();
   if (view !== 'typing') stopTyping();
   if (view === 'home') { renderHome(); show('home'); }
   else if (view === 'setup') { renderSetup(); show('setup'); }
-  else if (view === 'learn') openLearn();
+  else if (view === 'learn') openLearn(d.pset);
   else if (view === 'typing') openTyping();
   else if (view === 'settings') { renderSettings(); show('settings'); }
+  else openPlus(view, d);
 }
 
 function init() {
   initBattle();
   initLearn();
   initTyping();
+  initPlus();
 
   document.addEventListener('click', async (e) => {
     const nav = e.target.closest('[data-go]');
@@ -112,8 +119,9 @@ function init() {
       const ok = await quitBattle();
       if (!ok) return;
     }
+    if (!(await quitPlus())) return;
     if (nav.dataset.color) setupColor = nav.dataset.color;
-    go(nav.dataset.go);
+    go(nav.dataset.go, nav.dataset);
   });
 
   $('#title-cards').addEventListener('click', (e) => {
@@ -131,7 +139,7 @@ function init() {
     if (b) { setupLevel = Number(b.dataset.lv); renderSetup(); }
   });
   $('#setup-start').addEventListener('click', () => startBattle(setupColor, setupLevel));
-  $('#bt-quit').addEventListener('click', async () => { if (await quitBattle()) go('home'); });
+  $('#bt-quit').addEventListener('click', async () => { if (await quitBattle()) go(isBossBattle() ? 'boss' : 'home'); });
 
   $('#settings-main').addEventListener('click', async (e) => {
     const b = e.target.closest('button');
@@ -142,6 +150,8 @@ function init() {
       state.settings[segEl.dataset.name] = v === 'true' ? true : v === 'false' ? false : v;
       save();
       renderSettings();
+    } else if (b.dataset.clear) {
+      await clearPlus(b.dataset.clear);
     } else if (b.dataset.act === 'test') {
       unlockSpeech();
       readAloud(POEM_BY_NO.get(1), { speed: state.settings.speed });

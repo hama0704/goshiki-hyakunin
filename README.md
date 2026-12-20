@@ -6,9 +6,12 @@
 - 称号：色ごとに20段階。16段以上はレベル3・4に勝たないと届かない（`js/titles.js`）
 - おぼえる：歌の一覧（決まり字つき）と3種のクイズ
 - タイピング：歌の読みをローマ字で入力（`js/romaji.js`）。1首ごとに経験値が入り、レベル1〜50・段位11段階（`js/tylevel.js`）。ホームにも表示
+- チャレンジ：60秒チャレンジ（`js/challenge.js`）・苦手札ハンター（`js/hunter.js`）・五色ボスバトル（`js/boss.js`、対戦処理は `js/battle.js` を再利用）
+- 百人一首図鑑（`js/zukan.js`）。「覚えた」は おぼえるモードの★3つと同じ。歌の意味は `js/meanings.js` に出典つきで足せる
+- 追加機能の決まりごとは `js/plus-rules.js`、保存は `js/plus-store.js`（もとの保存とは別のキー）、札ごとの記録は `js/records.js`
 
 ローカル確認：`npx serve . -l 4322` → http://localhost:4322 （`file://` では動かない）
-検査：`node tests/check.mjs`
+検査：`node tests/check.mjs`、`node tests/plus.mjs`
 公開前：`node tools/bump.mjs`（版番号を付け直し、端末に残った古いファイルと混ざるのを防ぐ）
 
 色分けの出典：文化ネット「五色分類」各色ページ／honda-n2.com 色別一覧（照合して一致を確認）

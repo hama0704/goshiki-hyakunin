@@ -7,13 +7,14 @@
 //   レベル4：決まり字が読まれた瞬間に
 // お手つき（ちがう札にさわる）をしたら、その歌はもう取れない。
 
-import { POEMS, POEM_BY_NO, COLOR_BY_ID, fullLabel } from './data.js?v=202612201514';
-import { kimarijiLengths, kimarijiText } from './kimari.js?v=202612201514';
-import { Reader, unlockSpeech, stopSpeech } from './reader.js?v=202612201514';
-import { TITLES, LEVELS, pointsForResult, tierOf } from './titles.js?v=202612201514';
-import { state, save } from './store.js?v=202612201514';
-import { kamiOf, shimoOf } from './text.js?v=202612201514';
-import { $, esc, show, shuffle, torifudaHTML, Yomifuda, ask } from './ui.js?v=202612201514';
+import { POEMS, POEM_BY_NO, COLOR_BY_ID, fullLabel } from './data.js?v=202612201529';
+import { kimarijiLengths, kimarijiText } from './kimari.js?v=202612201529';
+import { Reader, unlockSpeech, stopSpeech } from './reader.js?v=202612201529';
+import { TITLES, LEVELS, pointsForResult, tierOf } from './titles.js?v=202612201529';
+import { state, save } from './store.js?v=202612201529';
+import { kamiOf, shimoOf } from './text.js?v=202612201529';
+import { $, esc, show, shuffle, torifudaHTML, Yomifuda, ask } from './ui.js?v=202612201529';
+import { recordPractice, newSession } from './records.js?v=202612201529';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -42,7 +43,8 @@ function cpuPlan(level, poem, kimariLen) {
   }
 }
 
-export function startBattle(colorId, level) {
+/** extra：五色ボスバトルから使うとき { label：相手の名前, onFinish(結果)：結果画面を出したあとに呼ぶ } */
+export function startBattle(colorId, level, extra = null) {
   const color = COLOR_BY_ID.get(colorId);
   unlockSpeech();
   const kimari = kimarijiLengths(color.nos);
@@ -54,7 +56,7 @@ export function startBattle(colorId, level) {
     my: 0, cpu: 0, otetsuki: 0,
     idx: -1, current: null, locked: false, count: 0, kimariAt: 0, kimariTime: 0,
     cpuTimer: null, finished: false, aborted: false, phase: 'memorize',
-    reactions: [],
+    reactions: [], extra, session: newSession(),
   };
   const s = state.settings;
   game.reader = new Reader({ speed: s.speed, voice: s.voice, onProgress: onProgress });
@@ -62,7 +64,7 @@ export function startBattle(colorId, level) {
 
   $('#bt-color').textContent = fullLabel(color);
   $('#bt-color').style.background = color.hex;
-  $('#bt-level').textContent = `相手：レベル${level}（${LEVELS[level - 1].name}）`;
+  $('#bt-level').textContent = `${extra ? `${extra.label}・` : '相手：'}レベル${level}（${LEVELS[level - 1].name}）`;
   $('#battle').style.setProperty('--team', color.hex);
   $('#battle').style.setProperty('--team-soft', color.soft);
   renderBoard();
@@ -184,10 +186,12 @@ function onTap(e) {
   }
   if (game.count === 0) return; // まだ1文字も読まれていない
   if (no === game.current.no) {
+    recordPractice(no, true, game.session);
     resolveCard('me');
   } else {
     game.locked = true;
     game.otetsuki++;
+    recordPractice(game.current.no, false, game.session);
     updateScore();
     btn.classList.add('miss');
     setTimeout(() => btn.classList.remove('miss'), 600);
@@ -275,9 +279,14 @@ function finish() {
       <ul>${missed.map((p) => `<li><b>${esc(kimarijiText(p.no, game.kimari.get(p.no)))}<small>百首：${esc(kimarijiText(p.no, KIMARI_100.get(p.no)))}</small></b>
         <span>${esc(kamiOf(p).join(' '))}</span><span class="sh">${esc(shimoOf(p).join(' '))}</span></li>`).join('')}</ul></div>` : ''}
   `;
-  $('#res-again').onclick = () => startBattle(color.id, level);
+  const { extra } = game;
+  $('#res-again').onclick = () => startBattle(color.id, level, extra);
   show('result');
+  game.extra?.onFinish(r.result);
 }
+
+/** いまの（または直前の）対戦がボス戦か */
+export const isBossBattle = () => Boolean(game?.extra);
 
 export async function quitBattle() {
   if (!game || game.finished) return true;

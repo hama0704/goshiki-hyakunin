@@ -12,7 +12,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@500;700;900&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=202612201514">
+<link rel="stylesheet" href="css/style.css?v=202612201529">
+<link rel="stylesheet" href="css/plus.css?v=202612201529">
 </head>
 <body>
 
@@ -46,6 +47,9 @@
         <span class="fan f1">あ<br>き<br>の</span><span class="fan f2">は<br>る<br>す</span><span class="fan f3">ち<br>は<br>や</span><span class="fan f4">せ<br>を<br>は</span><span class="fan f5">む<br>ら<br>さ</span>
       </div>
     </div>
+
+    <!-- チャレンジと図鑑の入口（js/plus.js） -->
+    <div id="home-plus" class="band"></div>
 
     <div class="band">
       <div class="band-head"><h2>あなたの称号</h2><span id="home-total" class="muted"></span></div>
@@ -116,6 +120,12 @@
     <div id="typing-main"></div>
   </section>
 
+  <!-- 追加機能：中身はそれぞれの js が作る -->
+  <section id="challenge" class="view px" hidden></section>
+  <section id="hunter" class="view px" hidden></section>
+  <section id="boss" class="view px" hidden></section>
+  <section id="zukan" class="view px" hidden></section>
+
   <!-- 設定 -->
   <section id="settings" class="view" hidden>
     <h2>設定</h2>
@@ -123,6 +133,6 @@
   </section>
 </main>
 
-<script type="module" src="js/app.js?v=202612201514"></script>
+<script type="module" src="js/app.js?v=202612201529"></script>
 </body>
 </html>

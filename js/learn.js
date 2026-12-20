@@ -4,12 +4,13 @@
 // 正解を重ねるほど「覚えた度（★0〜5）」が上がり、★3以上で「覚えた」。
 // クイズは覚えた度が低い歌ほど多く出る。まちがえやすい「出だしが似た歌」を選択肢に混ぜる。
 
-import { POEM_BY_NO, COLORS, COLOR_BY_ID, fullLabel } from './data.js?v=202612201514';
-import { kimarijiLengths, kimarijiText, kamiYomiFlat, kamiKanaFlat } from './kimari.js?v=202612201514';
-import { readAloud, stopReadAloud, unlockSpeech } from './reader.js?v=202612201514';
-import { state, save } from './store.js?v=202612201514';
-import { kamiOf, shimoOf, authorOf, easyKanaKus } from './text.js?v=202612201514';
-import { $, esc, show, shuffle, torifudaHTML } from './ui.js?v=202612201514';
+import { POEM_BY_NO, COLORS, COLOR_BY_ID, fullLabel } from './data.js?v=202612201529';
+import { kimarijiLengths, kimarijiText, kamiYomiFlat, kamiKanaFlat } from './kimari.js?v=202612201529';
+import { readAloud, stopReadAloud, unlockSpeech } from './reader.js?v=202612201529';
+import { state, save } from './store.js?v=202612201529';
+import { kamiOf, shimoOf, authorOf, easyKanaKus } from './text.js?v=202612201529';
+import { $, esc, show, shuffle, torifudaHTML } from './ui.js?v=202612201529';
+import { recordPractice, newSession } from './records.js?v=202612201529';
 
 let colorId = 'ao';
 let quiz = null;
@@ -73,7 +74,7 @@ function pickQuestions(nos, n) {
   return shuffle(pool.slice(0, n).map((x) => x.no));
 }
 
-function distractors(no, nos) {
+export function distractors(no, nos) {
   // 出だしが似ている歌を優先して3つ（似ている順に並べ、少しだけ混ぜる）
   const key = kamiYomiFlat(POEM_BY_NO.get(no));
   const common = (a) => { const k = kamiYomiFlat(POEM_BY_NO.get(a)); let i = 0; while (k[i] === key[i]) i++; return i; };
@@ -85,7 +86,7 @@ function distractors(no, nos) {
 function startQuiz(type) {
   unlockSpeech();
   const c = COLOR_BY_ID.get(colorId);
-  quiz = { type, nos: pickQuestions(c.nos, 10), i: 0, correct: 0, km: kimarijiLengths(c.nos), answered: false };
+  quiz = { type, nos: pickQuestions(c.nos, 10), i: 0, correct: 0, km: kimarijiLengths(c.nos), answered: false, session: newSession() };
   renderQuestion();
 }
 
@@ -136,6 +137,7 @@ function answer(btn) {
     state.mastery[no] = Math.max(0, mastery(no) - 2);
   }
   save();
+  recordPractice(no, ok, quiz.session); // 苦手札ハンターと図鑑のための記録（★や正誤の判定には影響しない）
   const last = quiz.i + 1 >= quiz.nos.length;
   $('#q-fb').innerHTML = `
     <div class="${ok ? 'good' : 'bad'}">${ok ? '◯ 正解！' : '✕ ざんねん'}　<span class="stars">${stars(no)}</span></div>

@@ -1,8 +1,8 @@
 // 進み具合の保存（この端末のブラウザの中だけに保存する）。
 // 保存できない環境（プライベートブラウズ等）でも、その場では遊べるようにする。
 
-import { COLORS } from './data.js?v=202612201514';
-import { expFromOldRecords } from './tylevel.js?v=202612201514';
+import { COLORS } from './data.js?v=202612201529';
+import { expFromOldRecords } from './tylevel.js?v=202612201529';
 
 const KEY = 'goshiki-hyakunin-v1';
 
