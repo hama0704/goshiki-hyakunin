@@ -3,6 +3,7 @@ import { POEMS, COLORS } from '../js/data.js';
 import { kimarijiLengths, kimarijiText } from '../js/kimari.js';
 import { TypingMatcher, spellingAlts } from '../js/romaji.js';
 import { authorKana } from '../js/text.js';
+import { RANKS, MAX_LEVEL, expFor, levelOf, rankOf, progress, poemExp, expFromOldRecords } from '../js/tylevel.js';
 import { TITLES, pointsForResult, tierOf } from '../js/titles.js';
 
 let fail = 0;
@@ -68,6 +69,15 @@ for (const [k, r] of cases) ok(typeAll(k, r), `タイピング ${k} ← ${r}`);
 ok(!typeAll('こんや', 'konya'), 'こんや を konya で打つと「こにゃ」になるので不可');
 ok(!typeAll('あんな', 'anna'), 'あんな を anna では足りない');
 { const m = new TypingMatcher('か'); ok(!m.input('x') && !m.done, '間違いキーは拒否'); }
+// タイピングのレベル
+ok(levelOf(0) === 1 && levelOf(19) === 1 && levelOf(20) === 2 && levelOf(50) === 3, 'レベルの境目');
+for (let lv = 1; lv <= MAX_LEVEL; lv++) ok(levelOf(expFor(lv)) === lv && (lv === 1 || levelOf(expFor(lv) - 1) === lv - 1), `Lv${lv} の境目`);
+ok(levelOf(1e9) === MAX_LEVEL && progress(1e9).pct === 100, '最高レベルで止まる');
+ok(RANKS.every((r) => rankOf(r.lv) === r) && rankOf(MAX_LEVEL) === RANKS.at(-1), '段位の境目');
+ok(poemExp({ keys: 60, miss: 99, sec: 600 }).total === 10, 'ゆっくり・ミス多めでも必ず10もらえる');
+ok(poemExp({ keys: 60, miss: 0, sec: 9 }).total === 25, '速くてミスなしなら25');
+ok(expFromOldRecords({ 'ao-5': {}, 'all-20': {} }) === 250 && expFromOldRecords(undefined) === 0, '前からの記録の引きつぎ');
+
 // 児童のデバッグで見つかった不具合（2026-12-20）
 ok(!typeAll('ねん', 'nen'), '最後の「ん」は nn まで待つ（2つ目の n を次の歌のミスにしない）');
 { const m = new TypingMatcher('かさ'); const r = [...'kskasa'].map((c) => m.input(c)); ok(r.filter((x) => !x).length === 1 && m.done, 'ミスのあと頭から打ち直せる'); }

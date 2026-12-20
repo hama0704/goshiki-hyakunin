@@ -39,7 +39,7 @@
         <div class="row">
           <button class="btn primary big-btn" data-go="setup">対戦をはじめる</button>
           <button class="btn ghost" data-go="learn">歌をおぼえる</button>
-          <button class="btn ghost" data-go="typing">タイピング</button>
+          <button class="btn ghost" data-go="typing">タイピング <span id="hero-lv" class="hero-lv"></span></button>
         </div>
       </div>
       <div class="hero-art" aria-hidden="true">
@@ -50,6 +50,8 @@
     <div class="band">
       <div class="band-head"><h2>あなたの称号</h2><span id="home-total" class="muted"></span></div>
       <div id="title-cards" class="title-cards"></div>
+      <div class="band-head ty-head"><h2>タイピングのレベル</h2></div>
+      <button id="home-typing" class="lvcard" data-go="typing"></button>
       <details class="title-list">
         <summary>称号の一覧（20段）を見る</summary>
         <div class="scroll"><table id="title-table"></table></div>

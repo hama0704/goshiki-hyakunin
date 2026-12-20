@@ -2,11 +2,12 @@
 
 import { COLORS, COLOR_BY_ID, POEM_BY_NO, fullLabel } from './data.js';
 import { TITLES, LEVELS, tierOf, LOW_LEVEL_CAP_TIER } from './titles.js';
+import { levelOf } from './tylevel.js';
 import { state, save, resetAll } from './store.js';
 import { $, esc, show, ask } from './ui.js';
 import { startBattle, quitBattle, initBattle } from './battle.js';
 import { openLearn, initLearn, learnedCount } from './learn.js';
-import { openTyping, initTyping, stopTyping } from './typing.js';
+import { openTyping, initTyping, stopTyping, levelCard } from './typing.js';
 import { speechAvailable, unlockSpeech, readAloud, stopReadAloud, stopSpeech } from './reader.js';
 
 let setupColor = 'ao';
@@ -35,6 +36,9 @@ function renderHome() {
       </span>
     </button>`;
   }).join('');
+
+  $('#home-typing').innerHTML = levelCard();
+  $('#hero-lv').textContent = `Lv ${levelOf(state.typingExp)}`;
 
   const tiers = COLORS.map((c) => tierOf(state.points[c.id]));
   $('#title-table').innerHTML = `
@@ -82,7 +86,7 @@ function renderSettings() {
     <div class="set-row"><span>音声のテスト</span><button class="btn ghost" data-act="test">▶ あきのたの</button></div>
     <hr>
     <div class="set-row"><span>記録をすべて消す</span><button class="btn danger" data-act="reset">リセット</button></div>
-    <p class="muted">得点・称号・覚えた度・タイピング記録は、この端末のこのブラウザに保存されます。</p>`;
+    <p class="muted">得点・称号・覚えた度・タイピングのレベルと記録は、この端末のこのブラウザに保存されます。</p>`;
 }
 
 function go(view) {
@@ -142,7 +146,7 @@ function init() {
       unlockSpeech();
       readAloud(POEM_BY_NO.get(1), { speed: state.settings.speed });
     } else if (b.dataset.act === 'reset') {
-      if (await ask('得点・称号・覚えた度・タイピング記録をすべて消します。元にはもどせません。', '消す', 'やめる')) {
+      if (await ask('得点・称号・覚えた度・タイピングのレベルと記録をすべて消します。元にはもどせません。', '消す', 'やめる')) {
         resetAll();
         renderSettings();
       }

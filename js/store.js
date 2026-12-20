@@ -2,6 +2,7 @@
 // 保存できない環境（プライベートブラウズ等）でも、その場では遊べるようにする。
 
 import { COLORS } from './data.js';
+import { expFromOldRecords } from './tylevel.js';
 
 const KEY = 'goshiki-hyakunin-v1';
 
@@ -12,6 +13,7 @@ function fresh() {
     record: per(() => ({ win: 0, lose: 0, draw: 0, bestLevel: 0 })),
     mastery: {},            // 首番号 → 0〜5（おぼえるモードの正解の積み重ね）
     typingBest: {},         // 'ao-5' など → { kpm, sec, acc }
+    typingExp: 0,           // タイピングの経験値の合計（レベルは tylevel.js で計算）
     settings: { voice: true, speed: 'normal', fudaText: 'kana', showKimari: true },
   };
 }
@@ -27,6 +29,7 @@ function load() {
       ...saved,
       points: { ...base.points, ...saved.points },
       record: { ...base.record, ...saved.record },
+      typingExp: saved.typingExp ?? expFromOldRecords(saved.typingBest),
       settings: { ...base.settings, ...saved.settings },
     };
   } catch {
