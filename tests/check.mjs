@@ -69,6 +69,15 @@ for (const [k, r] of cases) ok(typeAll(k, r), `タイピング ${k} ← ${r}`);
 ok(!typeAll('こんや', 'konya'), 'こんや を konya で打つと「こにゃ」になるので不可');
 ok(!typeAll('あんな', 'anna'), 'あんな を anna では足りない');
 { const m = new TypingMatcher('か'); ok(!m.input('x') && !m.done, '間違いキーは拒否'); }
+// 版番号：全ファイルで1種類だけ（新旧のファイルが混ざるのを防ぐ。tools/bump.mjs）
+{
+  const { readFileSync, readdirSync } = await import('node:fs');
+  const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+  const src = [read('index.html'), ...readdirSync(new URL('../js/', import.meta.url)).map((f) => read(`js/${f}`))].join('\n');
+  const refs = [...src.matchAll(/(?:from '\.\/|(?:src|href)="(?:\.\/)?(?:js|css)\/)[\w-]+\.(?:js|css)(\?v=\d+)?/g)].map((m) => m[1]);
+  ok(refs.length > 20 && refs.every((v) => v && v === refs[0]), '版番号がそろっていない（node tools/bump.mjs を実行）');
+}
+
 // タイピングのレベル
 ok(levelOf(0) === 1 && levelOf(19) === 1 && levelOf(20) === 2 && levelOf(50) === 3, 'レベルの境目');
 for (let lv = 1; lv <= MAX_LEVEL; lv++) ok(levelOf(expFor(lv)) === lv && (lv === 1 || levelOf(expFor(lv) - 1) === lv - 1), `Lv${lv} の境目`);

@@ -2,12 +2,12 @@
 // 「し」は si/shi など複数の打ち方を受け付ける。札の字のとおり（は→ha）でも、読みのとおり（わ→wa）でもよい（romaji.js）。
 // 色ごと・首数ごとに最高記録（1分あたりの正しい打鍵数）を残す。
 
-import { POEMS, POEM_BY_NO, COLORS, COLOR_BY_ID } from './data.js';
-import { TypingMatcher, spellingAlts } from './romaji.js';
-import { state, save } from './store.js';
-import { $, esc, show, shuffle } from './ui.js';
-import { progress, poemExp, RANKS, POEM_EXP, CLEAN_EXP, BEST_EXP } from './tylevel.js';
-import { kamiOf, shimoOf, authorOf } from './text.js';
+import { POEMS, POEM_BY_NO, COLORS, COLOR_BY_ID } from './data.js?v=202612201506';
+import { TypingMatcher, spellingAlts } from './romaji.js?v=202612201506';
+import { state, save } from './store.js?v=202612201506';
+import { $, esc, show, shuffle } from './ui.js?v=202612201506';
+import { progress, poemExp, RANKS, POEM_EXP, CLEAN_EXP, BEST_EXP } from './tylevel.js?v=202612201506';
+import { kamiOf, shimoOf, authorOf } from './text.js?v=202612201506';
 
 let setId = 'ao';
 let count = 5;

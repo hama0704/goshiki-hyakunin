@@ -6,7 +6,7 @@
 //
 // 比較は「耳で聞いた音」で行う。を→お、「おう」→「おお」（あふことの＝おーことの）を同じ音とみなす。
 
-import { POEM_BY_NO } from './data.js';
+import { POEM_BY_NO } from './data.js?v=202612201506';
 
 export const kamiYomiFlat = (p) => p.kamiYomi.join('');
 

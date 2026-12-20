@@ -9,5 +9,6 @@
 
 ローカル確認：`npx serve . -l 4322` → http://localhost:4322 （`file://` では動かない）
 検査：`node tests/check.mjs`
+公開前：`node tools/bump.mjs`（版番号を付け直し、端末に残った古いファイルと混ざるのを防ぐ）
 
 色分けの出典：文化ネット「五色分類」各色ページ／honda-n2.com 色別一覧（照合して一致を確認）
