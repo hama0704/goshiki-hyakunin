@@ -4,12 +4,12 @@
 // 正解を重ねるほど「覚えた度（★0〜5）」が上がり、★3以上で「覚えた」。
 // クイズは覚えた度が低い歌ほど多く出る。まちがえやすい「出だしが似た歌」を選択肢に混ぜる。
 
-import { POEM_BY_NO, COLORS, COLOR_BY_ID, fullLabel } from './data.js?v=202612201506';
-import { kimarijiLengths, kimarijiText, kamiYomiFlat } from './kimari.js?v=202612201506';
-import { readAloud, stopReadAloud, unlockSpeech } from './reader.js?v=202612201506';
-import { state, save } from './store.js?v=202612201506';
-import { kamiOf, shimoOf, authorOf } from './text.js?v=202612201506';
-import { $, esc, show, shuffle, torifudaHTML } from './ui.js?v=202612201506';
+import { POEM_BY_NO, COLORS, COLOR_BY_ID, fullLabel } from './data.js?v=202612201512';
+import { kimarijiLengths, kimarijiText, kamiYomiFlat } from './kimari.js?v=202612201512';
+import { readAloud, stopReadAloud, unlockSpeech } from './reader.js?v=202612201512';
+import { state, save } from './store.js?v=202612201512';
+import { kamiOf, shimoOf, authorOf } from './text.js?v=202612201512';
+import { $, esc, show, shuffle, torifudaHTML } from './ui.js?v=202612201512';
 
 let colorId = 'ao';
 let quiz = null;

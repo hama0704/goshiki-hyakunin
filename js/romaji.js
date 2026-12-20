@@ -36,29 +36,30 @@ const T = {
 const TABLE = Object.fromEntries(Object.entries(T).map(([k, v]) => [k, v.split(' ')]));
 
 /**
- * 札に書いてある字（歴史的かなづかい）で打っても正解にするための、別の打ち方の表。
- *   例）「わがころもでは」…読みは「わ」だが、札の字のとおり ha と打ってもよい。
- * kanaKus：札の字の句、yomiKus：読みの句（同じ順）。 返り値 Map<位置, [{ r, len }]>
+ * 画面の字とは別の書き方で打っても正解にするための表。
+ *   例）画面は原典どおり「わがころもでは」。「は」は ha のほか、読みのとおり wa と打ってもよい。
+ * baseKus：画面に出す句、others：別の書き方の句（いくつでも。句の並びは同じ）
+ * 返り値 Map<位置, [かな1字 または { r, len }]>
  */
-export function spellingAlts(kanaKus, yomiKus) {
+export function spellingAlts(baseKus, ...others) {
   const alts = new Map();
-  const add = (pos, list) => alts.set(pos, [...(alts.get(pos) || []), ...list]);
-  let base = 0;
-  yomiKus.forEach((yomi, k) => {
-    let kana = kanaKus[k];
-    // けふ＝きょう、てふ＝ちょう は字数が変わるので、まとめて1つの打ち方にする
-    if (kana.length !== yomi.length) {
-      for (const [old, now, rs] of [['けふ', 'きょう', ['kehu', 'kefu']], ['てふ', 'ちょう', ['tehu', 'tefu']]]) {
-        const at = yomi.indexOf(now);
-        if (at < 0 || !kana.includes(old)) continue;
-        add(base + at, rs.map((r) => ({ r, len: now.length })));
-        kana = kana.replace(old, now);
+  const add = (pos, x) => alts.set(pos, [...(alts.get(pos) || []), x]);
+  let at = 0;
+  baseKus.forEach((base, k) => {
+    for (const kus of others) {
+      let other = kus[k];
+      // けふ＝きょう、てふ＝ちょう は字数が変わるので、まとめて1つの打ち方にする
+      if (other.length !== base.length) {
+        for (const [old, now, small] of [['けふ', 'きょう', 'きょ'], ['てふ', 'ちょう', 'ちょ']]) {
+          const p = base.indexOf(old);
+          if (p < 0 || !other.includes(now)) continue;
+          for (const r of TABLE[small]) add(at + p, { r: `${r}u`, len: old.length });
+          other = other.replace(now, old);
+        }
       }
+      [...base].forEach((c, n) => { if (other[n] && other[n] !== c) add(at + n, other[n]); });
     }
-    [...yomi].forEach((c, i) => {
-      if (kana[i] && kana[i] !== c) add(base + i, (TABLE[kana[i]] || []).map((r) => ({ r, len: 1 })));
-    });
-    base += yomi.length;
+    at += base.length;
   });
   return alts;
 }
@@ -68,7 +69,7 @@ const SMALL = 'ぁぃぅぇぉゃゅょゎ';
 export class TypingMatcher {
   constructor(kana, alts = new Map()) {
     this.s = kana;
-    this.alts = alts;      // 札の字どおりの打ち方（spellingAlts）
+    this.alts = alts;      // 別の書き方での打ち方（spellingAlts）
     this.slipped = false;  // 直前がミスだったか
     this.pos = 0;          // 打ち終わったかなの位置
     this.buf = '';         // 打ちかけのローマ字
@@ -93,18 +94,21 @@ export class TypingMatcher {
         if (/^[bcdfghjklmpqrstvwxyz]/.test(o.r)) out.push({ r: o.r[0] + o.r, len: 1 + o.len });
       }
       for (const r of TABLE['っ']) out.push({ r, len: 1 });
-    } else if (c === 'ん') {
-      const next = this.options(i + 1);
-      // 歌の最後の「ん」は必ず nn。n 1つで終わりにすると、nn と打った2つ目が次の歌のミスになる
-      const canSingle = next.length > 0 && next.every((o) => !/^[aiueoyn']/.test(o.r));
-      if (canSingle) out.push({ r: 'n', len: 1 });
-      out.push({ r: 'nn', len: 1 }, { r: 'xn', len: 1 });
     } else {
-      for (const r of TABLE[c] || [c]) out.push({ r, len: 1 });
+      out.push(...this.single(c, i));
     }
-    out.push(...(this.alts.get(i) || []));
+    for (const a of this.alts.get(i) || []) out.push(...(typeof a === 'string' ? this.single(a, i) : [a]));
     this.cache.set(i, out);
     return out;
+  }
+
+  /** かな1字 c が位置 i にあるときの打ち方 */
+  single(c, i) {
+    if (c !== 'ん') return (TABLE[c] || [c]).map((r) => ({ r, len: 1 }));
+    const next = this.options(i + 1);
+    // 歌の最後の「ん」は必ず nn。n 1つで終わりにすると、nn と打った2つ目が次の歌のミスになる
+    const canSingle = next.length > 0 && next.every((o) => !/^[aiueoyn']/.test(o.r));
+    return [...(canSingle ? ['n'] : []), 'nn', 'xn'].map((r) => ({ r, len: 1 }));
   }
 
   /** 1キー入力。受け付けたら true、ミスなら false */

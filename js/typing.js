@@ -1,13 +1,13 @@
-// タイピングモード。表示された歌を、読み（発音どおりのかな）でローマ字入力する。
+// タイピングモード。表示された歌を、原典の書き方どおりのかな（text.js の typingKus）でローマ字入力する。
 // 「し」は si/shi など複数の打ち方を受け付ける。札の字のとおり（は→ha）でも、読みのとおり（わ→wa）でもよい（romaji.js）。
 // 色ごと・首数ごとに最高記録（1分あたりの正しい打鍵数）を残す。
 
-import { POEMS, POEM_BY_NO, COLORS, COLOR_BY_ID } from './data.js?v=202612201506';
-import { TypingMatcher, spellingAlts } from './romaji.js?v=202612201506';
-import { state, save } from './store.js?v=202612201506';
-import { $, esc, show, shuffle } from './ui.js?v=202612201506';
-import { progress, poemExp, RANKS, POEM_EXP, CLEAN_EXP, BEST_EXP } from './tylevel.js?v=202612201506';
-import { kamiOf, shimoOf, authorOf } from './text.js?v=202612201506';
+import { POEMS, POEM_BY_NO, COLORS, COLOR_BY_ID } from './data.js?v=202612201512';
+import { TypingMatcher, spellingAlts } from './romaji.js?v=202612201512';
+import { state, save } from './store.js?v=202612201512';
+import { $, esc, show, shuffle } from './ui.js?v=202612201512';
+import { progress, poemExp, RANKS, POEM_EXP, CLEAN_EXP, BEST_EXP } from './tylevel.js?v=202612201512';
+import { kamiOf, shimoOf, authorOf, typingKus } from './text.js?v=202612201512';
 
 let setId = 'ao';
 let count = 5;
@@ -96,12 +96,12 @@ function nextPoem() {
   const p = POEM_BY_NO.get(t.nos[t.i]);
   t.poem = p;
   t.at = { t0: 0, keys: t.keys, miss: t.miss }; // この歌の打ち始め（けいけんちの計算用）
-  const yomi = [...p.kamiYomi, ...p.shimoYomi];
-  t.m = new TypingMatcher(yomi.join(''), spellingAlts([...p.kamiKana, ...p.shimoKana], yomi));
+  const kus = typingKus(p);
+  t.m = new TypingMatcher(kus.join(''), spellingAlts(kus, [...p.kamiYomi, ...p.shimoYomi], [...p.kamiKana, ...p.shimoKana]));
   // 句の区切り位置（表示で句ごとに少し間をあけるため）
   t.breaks = new Set();
   let acc = 0;
-  for (const k of [...p.kamiYomi, ...p.shimoYomi]) { acc += k.length; t.breaks.add(acc); }
+  for (const k of kus) { acc += k.length; t.breaks.add(acc); }
   render();
 }
 
@@ -126,7 +126,7 @@ function render() {
       <div class="ty-kana" id="ty-kana">${kana}</div>
       <div class="ty-roma"><span class="done" id="ty-typed">${esc(m.typed + m.buf)}</span><span id="ty-rest">${esc(m.restGuide())}</span></div>
     </div>
-    <p class="muted ty-hint">「は」と書いて「わ」と読む字は、ha でも wa でも正解です。
+    <p class="muted ty-hint">「わ」と読む「は」は、ha でも wa でも正解です。
       <button class="btn ghost small" id="ty-kbd-toggle" data-act="kbd"></button></p>`;
   updateKeyboard();
 }

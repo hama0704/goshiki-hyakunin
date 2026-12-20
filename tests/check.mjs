@@ -2,7 +2,7 @@
 import { POEMS, COLORS } from '../js/data.js';
 import { kimarijiLengths, kimarijiText } from '../js/kimari.js';
 import { TypingMatcher, spellingAlts } from '../js/romaji.js';
-import { authorKana } from '../js/text.js';
+import { authorKana, typingKus } from '../js/text.js';
 import { RANKS, MAX_LEVEL, expFor, levelOf, rankOf, progress, poemExp, expFromOldRecords } from '../js/tylevel.js';
 import { TITLES, pointsForResult, tierOf } from '../js/titles.js';
 
@@ -90,15 +90,19 @@ ok(expFromOldRecords({ 'ao-5': {}, 'all-20': {} }) === 250 && expFromOldRecords(
 // 児童のデバッグで見つかった不具合（2026-12-20）
 ok(!typeAll('ねん', 'nen'), '最後の「ん」は nn まで待つ（2つ目の n を次の歌のミスにしない）');
 { const m = new TypingMatcher('かさ'); const r = [...'kskasa'].map((c) => m.input(c)); ok(r.filter((x) => !x).length === 1 && m.done, 'ミスのあと頭から打ち直せる'); }
-for (const p of POEMS) { // 札に書いてある字のとおりに打っても、全部の歌が打ち切れる
+for (const p of POEMS) { // 原典どおり・読みのとおり・ゐゑのまま、どの打ち方でも全部の歌が打ち切れる
   const yomi = [...p.kamiYomi, ...p.shimoYomi];
-  const kana = [...p.kamiKana, ...p.shimoKana];
-  const keys = new TypingMatcher(kana.join('')).guide();
-  const m = new TypingMatcher(yomi.join(''), spellingAlts(kana, yomi));
-  const bad = [...keys].findIndex((c) => !m.input(c));
-  ok(bad < 0 && m.done, `${p.no} を札の字のとおりに打てる（${keys} の ${bad} 文字目）`);
-  const m2 = new TypingMatcher(yomi.join(''), spellingAlts(kana, yomi));
-  ok([...m2.guide()].every((c) => m2.input(c)) && m2.done, `${p.no} を読みのとおりに打てる`);
+  const orig = [...p.kamiKana, ...p.shimoKana];
+  const kus = typingKus(p);
+  const make = () => new TypingMatcher(kus.join(''), spellingAlts(kus, yomi, orig));
+  ok(!/[ゐゑ]/.test(kus.join('')) && kus.every((k, i) => [...k].every((ch, n) => ch === orig[i][n] || 'ゐゑ'.includes(orig[i][n]))), `${p.no} 画面の字は原典どおり（ゐ・ゑ以外）`);
+  const ways = { ガイド: make().guide(), 読み: new TypingMatcher(yomi.join('')).guide(), 札の字: new TypingMatcher(orig.join('')).guide() };
+  ok(ways.ガイド === new TypingMatcher(kus.join('')).guide(), `${p.no} ガイドは画面の字のとおり`);
+  for (const [name, keys] of Object.entries(ways)) {
+    const m = make();
+    const bad = [...keys].findIndex((ch) => !m.input(ch));
+    ok(bad < 0 && m.done, `${p.no} を${name}で打てる（${keys} の ${bad} 文字目）`);
+  }
   ok(/^[ぁ-ゖ]+$/.test(authorKana(p) || ''), `${p.no} 作者の読み`);
 }
 

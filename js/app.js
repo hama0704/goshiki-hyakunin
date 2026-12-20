@@ -1,14 +1,14 @@
 // 画面の切り替え・ホーム（称号一覧）・対戦の準備・設定。
 
-import { COLORS, COLOR_BY_ID, POEM_BY_NO, fullLabel } from './data.js?v=202612201506';
-import { TITLES, LEVELS, tierOf, LOW_LEVEL_CAP_TIER } from './titles.js?v=202612201506';
-import { levelOf } from './tylevel.js?v=202612201506';
-import { state, save, resetAll } from './store.js?v=202612201506';
-import { $, esc, show, ask } from './ui.js?v=202612201506';
-import { startBattle, quitBattle, initBattle } from './battle.js?v=202612201506';
-import { openLearn, initLearn, learnedCount } from './learn.js?v=202612201506';
-import { openTyping, initTyping, stopTyping, levelCard } from './typing.js?v=202612201506';
-import { speechAvailable, unlockSpeech, readAloud, stopReadAloud, stopSpeech } from './reader.js?v=202612201506';
+import { COLORS, COLOR_BY_ID, POEM_BY_NO, fullLabel } from './data.js?v=202612201512';
+import { TITLES, LEVELS, tierOf, LOW_LEVEL_CAP_TIER } from './titles.js?v=202612201512';
+import { levelOf } from './tylevel.js?v=202612201512';
+import { state, save, resetAll } from './store.js?v=202612201512';
+import { $, esc, show, ask } from './ui.js?v=202612201512';
+import { startBattle, quitBattle, initBattle } from './battle.js?v=202612201512';
+import { openLearn, initLearn, learnedCount } from './learn.js?v=202612201512';
+import { openTyping, initTyping, stopTyping, levelCard } from './typing.js?v=202612201512';
+import { speechAvailable, unlockSpeech, readAloud, stopReadAloud, stopSpeech } from './reader.js?v=202612201512';
 
 let setupColor = 'ao';
 let setupLevel = 2;

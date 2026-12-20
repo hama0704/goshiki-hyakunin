@@ -1,7 +1,7 @@
 // 画面に出す歌と作者名の文字。設定「歌の文字」に合わせて、ひらがな／漢字まじりを切り替える。
 // 最初は「すべてひらがな」（漢字を読むのが苦手な子も、そのまま遊べるように）。
 
-import { state } from './store.js?v=202612201506';
+import { state } from './store.js?v=202612201512';
 
 const AUTHOR_KANA = `てんじてんのう|じとうてんのう|かきのもとのひとまろ|やまべのあかひと|さるまるだゆう|ちゅうなごんやかもち|あべのなかまろ|きせんほうし|おののこまち|せみまる
 さんぎたかむら|そうじょうへんじょう|ようぜいいん|かわらのさだいじん|こうこうてんのう|ちゅうなごんゆきひら|ありわらのなりひらあそん|ふじわらのとしゆきあそん|いせ|もとよししんのう
@@ -16,6 +16,9 @@ const AUTHOR_KANA = `てんじてんのう|じとうてんのう|かきのもと
   .split(/[|\r\n]+/);
 
 export const authorKana = (p) => AUTHOR_KANA[p.no - 1];
+
+/** タイピングで打つ字。原典の百人一首の書き方どおり。ふだん使わない「ゐ」「ゑ」だけは「い」「え」にする */
+export const typingKus = (p) => [...p.kamiKana, ...p.shimoKana].map((s) => s.replace(/ゐ/g, 'い').replace(/ゑ/g, 'え'));
 
 const isKana = () => state.settings.fudaText !== 'kanji';
 export const kamiOf = (p) => (isKana() ? p.kamiKana : p.kami);

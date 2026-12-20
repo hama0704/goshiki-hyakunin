@@ -7,13 +7,13 @@
 //   レベル4：決まり字が読まれた瞬間に
 // お手つき（ちがう札にさわる）をしたら、その歌はもう取れない。
 
-import { POEMS, POEM_BY_NO, COLOR_BY_ID, fullLabel } from './data.js?v=202612201506';
-import { kimarijiLengths, kimarijiText } from './kimari.js?v=202612201506';
-import { Reader, unlockSpeech, stopSpeech } from './reader.js?v=202612201506';
-import { TITLES, LEVELS, pointsForResult, tierOf } from './titles.js?v=202612201506';
-import { state, save } from './store.js?v=202612201506';
-import { kamiOf, shimoOf } from './text.js?v=202612201506';
-import { $, esc, show, shuffle, torifudaHTML, Yomifuda, ask } from './ui.js?v=202612201506';
+import { POEMS, POEM_BY_NO, COLOR_BY_ID, fullLabel } from './data.js?v=202612201512';
+import { kimarijiLengths, kimarijiText } from './kimari.js?v=202612201512';
+import { Reader, unlockSpeech, stopSpeech } from './reader.js?v=202612201512';
+import { TITLES, LEVELS, pointsForResult, tierOf } from './titles.js?v=202612201512';
+import { state, save } from './store.js?v=202612201512';
+import { kamiOf, shimoOf } from './text.js?v=202612201512';
+import { $, esc, show, shuffle, torifudaHTML, Yomifuda, ask } from './ui.js?v=202612201512';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const rand = (a, b) => a + Math.random() * (b - a);
