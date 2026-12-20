@@ -12,6 +12,7 @@ import { kimarijiLengths, kimarijiText } from './kimari.js';
 import { Reader, unlockSpeech, stopSpeech } from './reader.js';
 import { TITLES, LEVELS, pointsForResult, tierOf } from './titles.js';
 import { state, save } from './store.js';
+import { kamiOf, shimoOf } from './text.js';
 import { $, esc, show, shuffle, torifudaHTML, Yomifuda, ask } from './ui.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -57,7 +58,7 @@ export function startBattle(colorId, level) {
   };
   const s = state.settings;
   game.reader = new Reader({ speed: s.speed, voice: s.voice, onProgress: onProgress });
-  game.yf = new Yomifuda($('#yomifuda'), s.display);
+  game.yf = new Yomifuda($('#yomifuda'));
 
   $('#bt-color').textContent = fullLabel(color);
   $('#bt-color').style.background = color.hex;
@@ -219,7 +220,7 @@ async function resolveCard(who) {
     }
     setMsg(note, 'good');
   } else {
-    setMsg(`相手が取りました　（${game.yf.poem.kami[0]}… → ${poem.shimoKana[0]}…）`, 'cpu');
+    setMsg(`相手が取りました　（${kamiOf(poem)[0]}… → ${poem.shimoKana[0]}…）`, 'cpu');
   }
   const tip = $('#kimari-tip');
   tip.innerHTML = kimariTipHTML(poem.no, game.kimariLen);
@@ -272,7 +273,7 @@ function finish() {
     </div>
     ${missed.length ? `<div class="res-missed"><h3>相手に取られた札（おさらいしよう）</h3>
       <ul>${missed.map((p) => `<li><b>${esc(kimarijiText(p.no, game.kimari.get(p.no)))}<small>百首：${esc(kimarijiText(p.no, KIMARI_100.get(p.no)))}</small></b>
-        <span>${esc(p.kami.join(' '))}</span><span class="sh">${esc(p.shimo.join(' '))}</span></li>`).join('')}</ul></div>` : ''}
+        <span>${esc(kamiOf(p).join(' '))}</span><span class="sh">${esc(shimoOf(p).join(' '))}</span></li>`).join('')}</ul></div>` : ''}
   `;
   $('#res-again').onclick = () => startBattle(color.id, level);
   show('result');

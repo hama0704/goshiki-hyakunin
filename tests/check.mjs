@@ -1,7 +1,8 @@
 // データと仕組みの検査。 node tests/check.mjs
 import { POEMS, COLORS } from '../js/data.js';
 import { kimarijiLengths, kimarijiText } from '../js/kimari.js';
-import { TypingMatcher } from '../js/romaji.js';
+import { TypingMatcher, spellingAlts } from '../js/romaji.js';
+import { authorKana } from '../js/text.js';
 import { TITLES, pointsForResult, tierOf } from '../js/titles.js';
 
 let fail = 0;
@@ -58,7 +59,7 @@ function typeAll(kana, keys) {
   return m.done;
 }
 const cases = [
-  ['しんぶん', 'sinbun'], ['しんぶん', 'shinnbunn'], ['きょう', 'kyou'], ['きょう', 'kixyou'],
+  ['しんぶん', 'sinbunn'], ['しんぶん', 'shinnbunn'], ['きょう', 'kyou'], ['きょう', 'kixyou'],
   ['ちょう', 'tyou'], ['ちょう', 'chou'], ['かっぱ', 'kappa'], ['かっぱ', 'kaxtupa'], ['つ', 'tsu'],
   ['をとめ', 'otome'], ['をとめ', 'wotome'], ['こんや', 'konnya'], ['ふじ', 'fuzi'], ['ふじ', 'huji'],
   ['あんな', 'annna'], ['いでそよひとを', 'idesoyohitowo'], ['ぢ', 'di'], ['じゃ', 'ja'], ['じゃ', 'zya'],
@@ -67,6 +68,21 @@ for (const [k, r] of cases) ok(typeAll(k, r), `タイピング ${k} ← ${r}`);
 ok(!typeAll('こんや', 'konya'), 'こんや を konya で打つと「こにゃ」になるので不可');
 ok(!typeAll('あんな', 'anna'), 'あんな を anna では足りない');
 { const m = new TypingMatcher('か'); ok(!m.input('x') && !m.done, '間違いキーは拒否'); }
+// 児童のデバッグで見つかった不具合（2026-12-20）
+ok(!typeAll('ねん', 'nen'), '最後の「ん」は nn まで待つ（2つ目の n を次の歌のミスにしない）');
+{ const m = new TypingMatcher('かさ'); const r = [...'kskasa'].map((c) => m.input(c)); ok(r.filter((x) => !x).length === 1 && m.done, 'ミスのあと頭から打ち直せる'); }
+for (const p of POEMS) { // 札に書いてある字のとおりに打っても、全部の歌が打ち切れる
+  const yomi = [...p.kamiYomi, ...p.shimoYomi];
+  const kana = [...p.kamiKana, ...p.shimoKana];
+  const keys = new TypingMatcher(kana.join('')).guide();
+  const m = new TypingMatcher(yomi.join(''), spellingAlts(kana, yomi));
+  const bad = [...keys].findIndex((c) => !m.input(c));
+  ok(bad < 0 && m.done, `${p.no} を札の字のとおりに打てる（${keys} の ${bad} 文字目）`);
+  const m2 = new TypingMatcher(yomi.join(''), spellingAlts(kana, yomi));
+  ok([...m2.guide()].every((c) => m2.input(c)) && m2.done, `${p.no} を読みのとおりに打てる`);
+  ok(/^[ぁ-ゖ]+$/.test(authorKana(p) || ''), `${p.no} 作者の読み`);
+}
+
 // 全100首が「表示どおりのローマ字ガイド」で打ち切れるか
 for (const p of POEMS) {
   const kana = [...p.kamiYomi, ...p.shimoYomi].join('');

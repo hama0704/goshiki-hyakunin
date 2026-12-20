@@ -1,5 +1,7 @@
 // 画面づくりの小道具と、読み札・取り札の描画。
 
+import { kamiOf, shimoOf, authorOf } from './text.js';
+
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -18,19 +20,16 @@ export function torifudaHTML(poem) {
 
 /**
  * 読み札。最初は白紙で、reveal(seg, inSeg) で句ごとに文字が現れる。
- * display: 'kanji'（漢字かなまじり）か 'kana'（歴史的かなづかい）
+ * 文字は設定に合わせて、ひらがな（歴史的かなづかい）か漢字まじり（text.js）
  */
 export class Yomifuda {
-  constructor(root, display = 'kanji') {
+  constructor(root) {
     this.root = root;
-    this.display = display;
   }
 
   set(poem, colorHex) {
     this.poem = poem;
-    const segs = this.display === 'kana'
-      ? [...poem.kamiKana, ...poem.shimoKana]
-      : [...poem.kami, ...poem.shimo];
+    const segs = [...kamiOf(poem), ...shimoOf(poem)];
     this.yomiLens = [...poem.kamiYomi, ...poem.shimoYomi].map((s) => s.length);
     this.root.style.setProperty('--fuda', colorHex);
     this.root.innerHTML = `
@@ -38,7 +37,7 @@ export class Yomifuda {
         ${segs.map((s, i) => `<span class="yf-ku ${i < 3 ? 'kami' : 'shimo'}" data-seg="${i}">${
           [...s].map((ch) => `<span class="yf-ch">${esc(ch)}</span>`).join('')}</span>`).join('')}
       </div>
-      <div class="yf-author"><span class="yf-ch">${esc(poem.author)}</span></div>`;
+      <div class="yf-author"><span class="yf-ch">${esc(authorOf(poem))}</span></div>`;
     this.chars = [...this.root.querySelectorAll('.yf-ku')].map((k) => [...k.querySelectorAll('.yf-ch')]);
     this.authorCh = this.root.querySelector('.yf-author .yf-ch');
   }

@@ -310,7 +310,12 @@ main { padding: 16px max(16px, calc((100% - 1240px) / 2)) 40px; }
 .ty-roma { font: 500 clamp(16px, 2.2vw, 20px)/1.6 ui-monospace, Menlo, Consolas, monospace; color: #b7ac9c; margin-top: 10px; overflow-wrap: anywhere; }
 .ty-roma .done { color: var(--shu); }
 .ty-hint { margin-top: 14px; }
-.ty-input { position: fixed; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; font-size: 16px; }
+/* 画面の中のローマ字キーボード（画面の下に固定） */
+.kbd { position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; display: grid; gap: 7px; padding: 10px 8px calc(10px + env(safe-area-inset-bottom)); background: var(--ai); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
+.kbd-row { display: flex; justify-content: center; gap: 6px; }
+.kbd button { flex: 0 1 76px; height: 52px; padding: 0; border: 0; border-radius: 8px; background: #fffdf6; color: var(--ink); font: 700 22px/1 var(--gothic); touch-action: none; }
+.kbd button.down { background: var(--kin); color: #fff; }
+#typing.with-kbd { padding-bottom: 210px; }
 
 /* ── 設定 ── */
 .settings { background: #fffaf0; border-radius: 16px; padding: 12px 18px; max-width: 720px; }
@@ -330,7 +335,10 @@ hr { border: 0; height: 12px; }
 @media (max-width: 900px) {
   .bt-field { grid-template-columns: minmax(0, 1fr); }
   .bt-reader { position: static; flex-direction: row; align-items: stretch; flex-wrap: wrap; justify-content: center; }
-  .yomifuda { width: min(190px, 42vw); }
+  /* 縦向き：左はしに作者名の列を空けて、下の句と重ならないようにする */
+  .yomifuda { width: 214px; height: 268px; aspect-ratio: auto; padding: 10px; }
+  .yf-body { padding-left: 28px; gap: 1px; line-height: 1.45; }
+  .yf-author { left: 8px; bottom: 10px; font-size: 11px; max-height: calc(100% - 20px); }
   .bt-reader .kimari-tip, .bt-reader .read-no { align-self: center; }
   .board { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; width: min(100%, calc((100vh - 515px) * 0.89 + 28px)); width: min(100%, calc((100dvh - 515px) * 0.89 + 28px)); min-width: min(100%, 420px); }
 }
@@ -341,11 +349,11 @@ hr { border: 0; height: 12px; }
   .tf { border-width: 3px; border-radius: 4px; }
   /* スマホ縦：読み札は横書きの帯にして、札の場を広くとる */
   .bt-reader { flex-direction: column; align-items: stretch; gap: 6px; }
-  .yomifuda { width: 100%; aspect-ratio: auto; border-width: 5px; padding: 8px 10px; min-height: 78px; }
-  .yf-body { writing-mode: horizontal-tb; flex-direction: row; flex-wrap: wrap; gap: 0 .8em; font-size: 17px; line-height: 1.5; }
+  .yomifuda { width: 100%; height: auto; aspect-ratio: auto; border-width: 5px; padding: 8px 10px; min-height: 78px; }
+  .yf-body { padding-left: 0; writing-mode: horizontal-tb; flex-direction: row; flex-wrap: wrap; gap: 0 .8em; font-size: 17px; line-height: 1.5; }
   .yf-ku.kami:nth-child(n), .yf-ku.shimo { padding-top: 0; }
   .yf-ku:nth-child(4) { margin-right: 0; }
-  .yf-author { writing-mode: horizontal-tb; position: static; text-align: right; font-size: 12px; }
+  .yf-author { writing-mode: horizontal-tb; position: static; text-align: right; font-size: 12px; max-height: none; }
   .kimari-tip { min-height: 0; padding: 4px 10px; font-size: 15px; }
   .read-no { display: none; }
   .memo { flex-direction: row; flex-wrap: wrap; gap: 6px 16px; }

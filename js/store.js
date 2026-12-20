@@ -12,7 +12,7 @@ function fresh() {
     record: per(() => ({ win: 0, lose: 0, draw: 0, bestLevel: 0 })),
     mastery: {},            // 首番号 → 0〜5（おぼえるモードの正解の積み重ね）
     typingBest: {},         // 'ao-5' など → { kpm, sec, acc }
-    settings: { voice: true, speed: 'normal', display: 'kanji', showKimari: true },
+    settings: { voice: true, speed: 'normal', fudaText: 'kana', showKimari: true },
   };
 }
 

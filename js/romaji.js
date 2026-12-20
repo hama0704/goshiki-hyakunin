@@ -1,6 +1,6 @@
 // ひらがな → ローマ字入力の判定。
 //
-// 「し」は si / shi / ci、「ん」は nn / xn（次が子音なら n 1つでも可）のように、
+// 「し」は si / shi / ci、「ん」は nn / xn（次が子音なら n 1つでも可。歌の最後は nn）のように、
 // 1つのかなに複数の打ち方を認める。小さい「っ」は次の子音を重ねる打ち方と xtu の両方を認める。
 // 画面のガイドは「いちばん一般的な打ち方」を出すが、ほかの打ち方で打っても正解になる。
 
@@ -34,11 +34,42 @@ const T = {
   ふぁ: 'fa', ふぃ: 'fi', ふぇ: 'fe', ふぉ: 'fo', てぃ: 'thi', でぃ: 'dhi',
 };
 const TABLE = Object.fromEntries(Object.entries(T).map(([k, v]) => [k, v.split(' ')]));
+
+/**
+ * 札に書いてある字（歴史的かなづかい）で打っても正解にするための、別の打ち方の表。
+ *   例）「わがころもでは」…読みは「わ」だが、札の字のとおり ha と打ってもよい。
+ * kanaKus：札の字の句、yomiKus：読みの句（同じ順）。 返り値 Map<位置, [{ r, len }]>
+ */
+export function spellingAlts(kanaKus, yomiKus) {
+  const alts = new Map();
+  const add = (pos, list) => alts.set(pos, [...(alts.get(pos) || []), ...list]);
+  let base = 0;
+  yomiKus.forEach((yomi, k) => {
+    let kana = kanaKus[k];
+    // けふ＝きょう、てふ＝ちょう は字数が変わるので、まとめて1つの打ち方にする
+    if (kana.length !== yomi.length) {
+      for (const [old, now, rs] of [['けふ', 'きょう', ['kehu', 'kefu']], ['てふ', 'ちょう', ['tehu', 'tefu']]]) {
+        const at = yomi.indexOf(now);
+        if (at < 0 || !kana.includes(old)) continue;
+        add(base + at, rs.map((r) => ({ r, len: now.length })));
+        kana = kana.replace(old, now);
+      }
+    }
+    [...yomi].forEach((c, i) => {
+      if (kana[i] && kana[i] !== c) add(base + i, (TABLE[kana[i]] || []).map((r) => ({ r, len: 1 })));
+    });
+    base += yomi.length;
+  });
+  return alts;
+}
+
 const SMALL = 'ぁぃぅぇぉゃゅょゎ';
 
 export class TypingMatcher {
-  constructor(kana) {
+  constructor(kana, alts = new Map()) {
     this.s = kana;
+    this.alts = alts;      // 札の字どおりの打ち方（spellingAlts）
+    this.slipped = false;  // 直前がミスだったか
     this.pos = 0;          // 打ち終わったかなの位置
     this.buf = '';         // 打ちかけのローマ字
     this.typed = '';       // 確定したローマ字
@@ -64,13 +95,14 @@ export class TypingMatcher {
       for (const r of TABLE['っ']) out.push({ r, len: 1 });
     } else if (c === 'ん') {
       const next = this.options(i + 1);
-      const canSingle = next.length === 0 || next.every((o) => !/^[aiueoyn']/.test(o.r));
-      if (canSingle && next.length) out.push({ r: 'n', len: 1 });
+      // 歌の最後の「ん」は必ず nn。n 1つで終わりにすると、nn と打った2つ目が次の歌のミスになる
+      const canSingle = next.length > 0 && next.every((o) => !/^[aiueoyn']/.test(o.r));
+      if (canSingle) out.push({ r: 'n', len: 1 });
       out.push({ r: 'nn', len: 1 }, { r: 'xn', len: 1 });
-      if (next.length === 0) out.push({ r: 'n', len: 1 }); // 最後の「ん」は n 1つでも可
     } else {
       for (const r of TABLE[c] || [c]) out.push({ r, len: 1 });
     }
+    out.push(...(this.alts.get(i) || []));
     this.cache.set(i, out);
     return out;
   }
@@ -83,9 +115,10 @@ export class TypingMatcher {
     const nb = this.buf + ch;
     const matches = opts.filter((o) => o.r.startsWith(nb));
     if (matches.length) {
+      this.slipped = false;
       const exact = matches.find((o) => o.r === nb);
       const longer = matches.some((o) => o.r.length > nb.length);
-      if (exact && (!longer || this.pos + exact.len >= this.s.length)) this.commit(exact);
+      if (exact && !longer) this.commit(exact);
       else this.buf = nb;
       return true;
     }
@@ -95,6 +128,12 @@ export class TypingMatcher {
       this.commit(exact);
       return this.input(ch);
     }
+    // 打ちかけをやめて、この字を頭から打ち直した場合（k → s(ミス) → ka、c → ka など）は正解にする
+    if (this.buf && (this.slipped || this.buf !== ch) && opts.some((o) => o.r.startsWith(ch))) {
+      this.buf = '';
+      return this.input(ch);
+    }
+    this.slipped = true;
     return false;
   }
 

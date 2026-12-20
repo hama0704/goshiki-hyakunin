@@ -8,6 +8,7 @@ import { POEM_BY_NO, COLORS, COLOR_BY_ID, fullLabel } from './data.js';
 import { kimarijiLengths, kimarijiText, kamiYomiFlat } from './kimari.js';
 import { readAloud, stopReadAloud, unlockSpeech } from './reader.js';
 import { state, save } from './store.js';
+import { kamiOf, shimoOf, authorOf } from './text.js';
 import { $, esc, show, shuffle, torifudaHTML } from './ui.js';
 
 let colorId = 'ao';
@@ -55,10 +56,10 @@ function renderList() {
       return `<li>
         <div class="pl-kimari"><b>${esc(yomi.slice(0, k))}</b><small>100首：${esc(kimarijiText(no, all.get(no)))}</small></div>
         <div class="pl-text">
-          <div class="pl-kami">${esc(p.kami.join('　'))}</div>
-          <div class="pl-shimo">${esc(p.shimo.join('　'))}</div>
+          <div class="pl-kami">${esc(kamiOf(p).join('　'))}</div>
+          <div class="pl-shimo">${esc(shimoOf(p).join('　'))}</div>
           <div class="pl-kana"><mark>${esc(yomi.slice(0, k))}</mark>${esc(yomi.slice(k))}　${esc(p.shimoYomi.join(''))}</div>
-          <div class="pl-meta">${no}番　${esc(p.author)}　<span class="stars">${stars(no)}</span></div>
+          <div class="pl-meta">${no}番　${esc(authorOf(p))}　<span class="stars">${stars(no)}</span></div>
         </div>
         <button class="btn listen" data-say="${no}" aria-label="読み上げ">▶ 聞く</button>
       </li>`;
@@ -101,14 +102,14 @@ function renderQuestion() {
       <div class="q-kimari">${esc(kimarijiText(no, quiz.km.get(no)))}</div>`;
   } else if (quiz.type === 'k2s') {
     prompt = `<div class="q-label">上の句に続く取り札は？ <button class="btn small" data-say="${no}k">▶ もう一度</button></div>
-      <div class="q-kami">${esc(p.kami.join('　'))}</div>`;
+      <div class="q-kami">${esc(kamiOf(p).join('　'))}</div>`;
     if (state.settings.voice) readAloud(p, { speed: state.settings.speed, kamiOnly: true });
   } else {
     prompt = `<div class="q-label">この取り札の上の句は？</div>
       <div class="q-tf"><div class="tf static" style="--team:${c.hex}">${torifudaHTML(p)}</div></div>`;
   }
   if (quiz.type === 's2k') {
-    choiceHTML = `<div class="choices text">${choices.map((x) => `<button class="choice" data-ans="${x}">${esc(POEM_BY_NO.get(x).kami.join(' '))}</button>`).join('')}</div>`;
+    choiceHTML = `<div class="choices text">${choices.map((x) => `<button class="choice" data-ans="${x}">${esc(kamiOf(POEM_BY_NO.get(x)).join(' '))}</button>`).join('')}</div>`;
   } else {
     choiceHTML = `<div class="choices cards">${choices.map((x) => `<button class="tf choice" data-ans="${x}">${torifudaHTML(POEM_BY_NO.get(x))}</button>`).join('')}</div>`;
   }
@@ -138,7 +139,7 @@ function answer(btn) {
   const last = quiz.i + 1 >= quiz.nos.length;
   $('#q-fb').innerHTML = `
     <div class="${ok ? 'good' : 'bad'}">${ok ? '◯ 正解！' : '✕ ざんねん'}　<span class="stars">${stars(no)}</span></div>
-    <div class="q-answer">${esc(p.kami.join(' '))}　${esc(p.shimo.join(' '))}<small>（${esc(p.author)}）</small></div>
+    <div class="q-answer">${esc(kamiOf(p).join(' '))}　${esc(shimoOf(p).join(' '))}<small>（${esc(authorOf(p))}）</small></div>
     <button class="btn primary" data-act="${last ? 'qend' : 'qnext'}">${last ? '結果を見る' : '次の問題 →'}</button>`;
   $('#q-fb [data-act]').focus();
 }
