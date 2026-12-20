@@ -2,7 +2,7 @@
 import { POEMS, COLORS } from '../js/data.js';
 import { kimarijiLengths, kimarijiText } from '../js/kimari.js';
 import { TypingMatcher, spellingAlts } from '../js/romaji.js';
-import { authorKana, typingKus } from '../js/text.js';
+import { authorKana, easyKanaKus } from '../js/text.js';
 import { RANKS, MAX_LEVEL, expFor, levelOf, rankOf, progress, poemExp, expFromOldRecords } from '../js/tylevel.js';
 import { TITLES, pointsForResult, tierOf } from '../js/titles.js';
 
@@ -40,10 +40,18 @@ ok(seen.size === 100, '五色で100首すべて');
 // 決まり字（100首）が一般に知られるものと一致するか、いくつか確認
 const all = kimarijiLengths(POEMS.map((p) => p.no));
 const expect100 = { 87: 'む', 18: 'す', 22: 'ふ', 77: 'せ', 70: 'さ', 81: 'ほ', 57: 'め',
-  31: 'あさぼらけあ', 64: 'あさぼらけう', 50: 'きみがためお', 15: 'きみがためは', 76: 'わたのはらこ', 11: 'わたのはらや',
-  44: 'おうこ', 95: 'おおけ', 62: 'よを', 35: 'ひとわ', 99: 'ひとも', 1: 'あきの', 79: 'あきか', 3: 'あし', 17: 'ちは' };
+  31: 'あさぼらけあ', 64: 'あさぼらけう', 50: 'きみがためを', 15: 'きみがためは', 76: 'わたのはらこ', 11: 'わたのはらや',
+  44: 'あふこ', 95: 'おほけ', 62: 'よを', 35: 'ひとは', 99: 'ひとも', 1: 'あきの', 79: 'あきか', 3: 'あし', 17: 'ちは' };
 for (const [no, k] of Object.entries(expect100)) {
   ok(kimarijiText(+no, all.get(+no)) === k, `100首の決まり字 ${no}: ${kimarijiText(+no, all.get(+no))} (期待 ${k})`);
+}
+// 画面に出す決まり字（原典の書き方）だけを見ても、どの歌か1つに決まるか
+for (const nos of [POEMS.map((p) => p.no), ...COLORS.map((c) => c.nos)]) {
+  const m = kimarijiLengths(nos);
+  for (const no of nos) {
+    const hit = POEMS.filter((p) => nos.includes(p.no) && easyKanaKus(p).slice(0, 3).join('').startsWith(kimarijiText(no, m.get(no))));
+    ok(hit.length === 1 && hit[0].no === no, `決まり字 ${kimarijiText(no, m.get(no))} が1首に決まる`);
+  }
 }
 // 青札の中では「きみがため」は「きみ」で決まる
 const ao = kimarijiLengths(COLORS[0].nos);
@@ -93,7 +101,7 @@ ok(!typeAll('ねん', 'nen'), '最後の「ん」は nn まで待つ（2つ目�
 for (const p of POEMS) { // 原典どおり・読みのとおり・ゐゑのまま、どの打ち方でも全部の歌が打ち切れる
   const yomi = [...p.kamiYomi, ...p.shimoYomi];
   const orig = [...p.kamiKana, ...p.shimoKana];
-  const kus = typingKus(p);
+  const kus = easyKanaKus(p);
   const make = () => new TypingMatcher(kus.join(''), spellingAlts(kus, yomi, orig));
   ok(!/[ゐゑ]/.test(kus.join('')) && kus.every((k, i) => [...k].every((ch, n) => ch === orig[i][n] || 'ゐゑ'.includes(orig[i][n]))), `${p.no} 画面の字は原典どおり（ゐ・ゑ以外）`);
   const ways = { ガイド: make().guide(), 読み: new TypingMatcher(yomi.join('')).guide(), 札の字: new TypingMatcher(orig.join('')).guide() };

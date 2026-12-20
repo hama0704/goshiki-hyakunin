@@ -5,8 +5,10 @@
 // そのため固定値を持たず、その場にある札の集合から毎回計算する。
 //
 // 比較は「耳で聞いた音」で行う。を→お、「おう」→「おお」（あふことの＝おーことの）を同じ音とみなす。
+// 画面に出すときは、原典の書き方にする（あわじ→あはぢ）。文字数は音と同じ。
 
-import { POEM_BY_NO } from './data.js?v=202612201512';
+import { POEM_BY_NO } from './data.js?v=202612201514';
+import { easyKanaKus } from './text.js?v=202612201514';
 
 export const kamiYomiFlat = (p) => p.kamiYomi.join('');
 
@@ -31,7 +33,10 @@ export function kimarijiLengths(nos) {
   return result;
 }
 
-/** 決まり字の文字列（読みのかな） */
+/** 上の句の、画面に出すかな（原典の書き方） */
+export const kamiKanaFlat = (p) => easyKanaKus(p).slice(0, 3).join('');
+
+/** 決まり字の文字列（原典の書き方） */
 export function kimarijiText(no, len) {
-  return kamiYomiFlat(POEM_BY_NO.get(no)).slice(0, len);
+  return kamiKanaFlat(POEM_BY_NO.get(no)).slice(0, len);
 }

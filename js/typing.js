@@ -1,13 +1,13 @@
-// タイピングモード。表示された歌を、原典の書き方どおりのかな（text.js の typingKus）でローマ字入力する。
+// タイピングモード。表示された歌を、原典の書き方どおりのかな（text.js の easyKanaKus）でローマ字入力する。
 // 「し」は si/shi など複数の打ち方を受け付ける。札の字のとおり（は→ha）でも、読みのとおり（わ→wa）でもよい（romaji.js）。
 // 色ごと・首数ごとに最高記録（1分あたりの正しい打鍵数）を残す。
 
-import { POEMS, POEM_BY_NO, COLORS, COLOR_BY_ID } from './data.js?v=202612201512';
-import { TypingMatcher, spellingAlts } from './romaji.js?v=202612201512';
-import { state, save } from './store.js?v=202612201512';
-import { $, esc, show, shuffle } from './ui.js?v=202612201512';
-import { progress, poemExp, RANKS, POEM_EXP, CLEAN_EXP, BEST_EXP } from './tylevel.js?v=202612201512';
-import { kamiOf, shimoOf, authorOf, typingKus } from './text.js?v=202612201512';
+import { POEMS, POEM_BY_NO, COLORS, COLOR_BY_ID } from './data.js?v=202612201514';
+import { TypingMatcher, spellingAlts } from './romaji.js?v=202612201514';
+import { state, save } from './store.js?v=202612201514';
+import { $, esc, show, shuffle } from './ui.js?v=202612201514';
+import { progress, poemExp, RANKS, POEM_EXP, CLEAN_EXP, BEST_EXP } from './tylevel.js?v=202612201514';
+import { kamiOf, shimoOf, authorOf, easyKanaKus } from './text.js?v=202612201514';
 
 let setId = 'ao';
 let count = 5;
@@ -96,7 +96,7 @@ function nextPoem() {
   const p = POEM_BY_NO.get(t.nos[t.i]);
   t.poem = p;
   t.at = { t0: 0, keys: t.keys, miss: t.miss }; // この歌の打ち始め（けいけんちの計算用）
-  const kus = typingKus(p);
+  const kus = easyKanaKus(p);
   t.m = new TypingMatcher(kus.join(''), spellingAlts(kus, [...p.kamiYomi, ...p.shimoYomi], [...p.kamiKana, ...p.shimoKana]));
   // 句の区切り位置（表示で句ごとに少し間をあけるため）
   t.breaks = new Set();

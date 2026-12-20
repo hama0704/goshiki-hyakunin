@@ -4,12 +4,12 @@
 // 正解を重ねるほど「覚えた度（★0〜5）」が上がり、★3以上で「覚えた」。
 // クイズは覚えた度が低い歌ほど多く出る。まちがえやすい「出だしが似た歌」を選択肢に混ぜる。
 
-import { POEM_BY_NO, COLORS, COLOR_BY_ID, fullLabel } from './data.js?v=202612201512';
-import { kimarijiLengths, kimarijiText, kamiYomiFlat } from './kimari.js?v=202612201512';
-import { readAloud, stopReadAloud, unlockSpeech } from './reader.js?v=202612201512';
-import { state, save } from './store.js?v=202612201512';
-import { kamiOf, shimoOf, authorOf } from './text.js?v=202612201512';
-import { $, esc, show, shuffle, torifudaHTML } from './ui.js?v=202612201512';
+import { POEM_BY_NO, COLORS, COLOR_BY_ID, fullLabel } from './data.js?v=202612201514';
+import { kimarijiLengths, kimarijiText, kamiYomiFlat, kamiKanaFlat } from './kimari.js?v=202612201514';
+import { readAloud, stopReadAloud, unlockSpeech } from './reader.js?v=202612201514';
+import { state, save } from './store.js?v=202612201514';
+import { kamiOf, shimoOf, authorOf, easyKanaKus } from './text.js?v=202612201514';
+import { $, esc, show, shuffle, torifudaHTML } from './ui.js?v=202612201514';
 
 let colorId = 'ao';
 let quiz = null;
@@ -45,20 +45,20 @@ function renderList() {
   const c = COLOR_BY_ID.get(colorId);
   const km = kimarijiLengths(c.nos);
   const all = kimarijiLengths(COLORS.flatMap((x) => x.nos));
-  const sorted = [...c.nos].sort((a, b) => kamiYomiFlat(POEM_BY_NO.get(a)).localeCompare(kamiYomiFlat(POEM_BY_NO.get(b)), 'ja'));
+  const sorted = [...c.nos].sort((a, b) => kamiKanaFlat(POEM_BY_NO.get(a)).localeCompare(kamiKanaFlat(POEM_BY_NO.get(b)), 'ja'));
   $('#learn-main').innerHTML = `
     <div class="sub-head"><button class="btn ghost" data-act="back">← もどる</button>
       <span class="muted">あいうえお順。「決まり字」は${esc(c.label)}20枚の中で決まる字（100首のときは右）</span></div>
     <ul class="poem-list">${sorted.map((no) => {
       const p = POEM_BY_NO.get(no);
       const k = km.get(no);
-      const yomi = kamiYomiFlat(p);
+      const kana = kamiKanaFlat(p);
       return `<li>
-        <div class="pl-kimari"><b>${esc(yomi.slice(0, k))}</b><small>100首：${esc(kimarijiText(no, all.get(no)))}</small></div>
+        <div class="pl-kimari"><b>${esc(kana.slice(0, k))}</b><small>100首：${esc(kimarijiText(no, all.get(no)))}</small></div>
         <div class="pl-text">
           <div class="pl-kami">${esc(kamiOf(p).join('　'))}</div>
           <div class="pl-shimo">${esc(shimoOf(p).join('　'))}</div>
-          <div class="pl-kana"><mark>${esc(yomi.slice(0, k))}</mark>${esc(yomi.slice(k))}　${esc(p.shimoYomi.join(''))}</div>
+          <div class="pl-kana"><mark>${esc(kana.slice(0, k))}</mark>${esc(kana.slice(k))}　${esc(easyKanaKus(p).slice(3).join(''))}</div>
           <div class="pl-meta">${no}番　${esc(authorOf(p))}　<span class="stars">${stars(no)}</span></div>
         </div>
         <button class="btn listen" data-say="${no}" aria-label="読み上げ">▶ 聞く</button>
