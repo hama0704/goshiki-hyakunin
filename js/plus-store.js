@@ -1,7 +1,7 @@
 // 追加機能の保存。もとのゲームの保存（store.js の goshiki-hyakunin-v1）とは別のキーを使い、たがいに影響しない。
 // 保存できない・こわれている場合も、その機能の記録が空になるだけで、サイトは動き続ける。
 
-import { newCard, newBossProgress, HIST_MAX, CLEAR_SESSIONS, STAGES } from './plus-rules.js?v=202612212258';
+import { newCard, newBossProgress, HIST_MAX, CLEAR_SESSIONS, STAGES } from './plus-rules.js?v=202612212319';
 
 const VERSION = 1;
 const obj = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
