@@ -1,12 +1,11 @@
-// 読み手。短歌の「5・7・5・7・7」のリズムを保って読む。
+// 読み手。競技かるたの読み方に近づけて、句ごとに流れるように読む。
 //
-// ■ リズムの考え方（七五調の「8拍」）
-//   日本語の5音・7音の句は、どちらも「8拍」の器に入れて読むと心地よく聞こえる。
-//     5音の句：5拍うたって 3拍休む（そのうち1拍は語尾をのばす：あきのたのー）
-//     7音の句：7拍うたって 1拍休む
-//   句の頭が一定の間隔（8拍ごと）でそろうので、どの歌も同じ拍子で流れる。
-//   上の句と下の句のあいだは4拍の間をとる。下の句の終わりは語尾をのばして余韻を残す。
-//   字余り（例：うちいでてみれば＝8音）はその分だけ器を広げる。
+// ■ 読み方（競技かるたで一般に行われている読み方をもとにしている）
+//   ・同じ速さで、句の終わりの音を少しのばしながら、句と句のあいだはひと息だけで続けて読む
+//     （以前の「8拍の器」で句のあとに長く休む読み方は、わらべうたのように聞こえるのでやめた）
+//   ・上の句の終わりの音は長くのばし（余韻）、少し間をおいて下の句へ
+//   ・下の句の終わりの音は、さらに長くのばして余韻を残す
+//   ・声は少し低め・落ち着いた調子にする（声の高さの細かい上げ下げは、端末の声にまかせるしかない）
 //
 // ■ 音声と文字をそろえる方法
 //   speechSynthesis は1文字ごとのタイミングを教えてくれない。そこで
@@ -16,7 +15,11 @@
 //   音声OFFでも同じ拍の時計で文字が進むので、リズムも「どこまで読んだか」も目で分かる。
 //   CPUが「いつ取るか」もこの進み具合（読んだ文字数）を基準にしている。
 
-const BEAT = { slow: 330, normal: 270, fast: 215 };  // 1拍のミリ秒
+const BEAT = { slow: 330, normal: 270, fast: 215 };  // 1拍（1音）のミリ秒
+const PITCH = 0.9;                                     // 声の高さ（1が端末のふつう）
+const HOLD = { ku: 1, kami: 3, last: 5 };              // 句の終わりの音をのばす拍数：ふつうの句・上の句の終わり・最後
+const BREATH = 0.5;                                    // 句と句のあいだの息つぎ（拍）
+const MA = 1000;                                       // 上の句と下の句のあいだの間（ミリ秒）
 const SMALL = 'ゃゅょぁぃぅぇぉゎ';
 export const moraOf = (s) => [...s].filter((c) => !SMALL.includes(c)).length;
 
@@ -57,6 +60,7 @@ function speak(text, rate, volume = 1) {
     u.lang = 'ja-JP';
     if (jaVoice) u.voice = jaVoice;
     u.rate = rate;
+    u.pitch = volume ? PITCH : 1;
     u.volume = volume;
     let t0 = 0;
     u.onstart = () => { t0 = performance.now(); onStart(); };
@@ -122,20 +126,18 @@ export class Reader {
     for (let s = 0; s < segs.length; s++) {
       if (!alive()) return false;
       const text = segs[s];
-      const nominal = s === 0 || s === 2 ? 5 : 7;
       const mora = moraOf(text);
       const last = s === segs.length - 1;
-      // 語尾をのばす：5音の句（休みの拍を使う）と、上の句・下の句の終わり
-      const stretch = nominal === 5 || s === 2 || last;
-      const sung = mora + (stretch ? 1 : 0);           // 声を出す拍数
-      const slot = Math.max(8, sung + 1);              // 8拍の器（字余りは広げる）
+      const kamiEnd = s === 2 && !last;
+      const hold = last ? HOLD.last : kamiEnd ? HOLD.kami : HOLD.ku; // 句の終わりをのばす拍数
+      const sung = mora + hold;                                       // 声を出す拍数
 
-      // 声：決まった拍数でちょうど読み終わる速さにする
+      // 声：決まった拍数でちょうど読み終わる速さにする（のばす分は「ー」で伸ばす）
       let speech = null;
       let rate = 1;
       if (voice) {
         rate = clamp((natural || 140) / beat, 0.45, 1.6);
-        speech = speak(text + (stretch ? 'ー' : ''), rate);
+        speech = speak(text + 'ー'.repeat(hold), rate);
         await Promise.race([speech.started, sleep(700)]);
         if (!alive()) return false;
       }
@@ -150,14 +152,15 @@ export class Reader {
         this.onProgress?.({ seg: s, inSeg: i, count });
       }
 
+      // 句の終わり：声が終わるのを待ち（声なしなら同じ拍数だけ待つ）、息つぎ・間をおいて次の句へ
       if (speech) {
         const dur = await Promise.race([speech.ended, sleep(sung * beat * 2 + 1500).then(() => null)]);
         if (!alive()) return false;
         learn(dur, rate, sung);
       }
-      // 次の句は、この句の頭から「器の拍数」たったところで始める（拍子をそろえる）
-      const gap = s === 2 ? 4 : 0;                    // 上の句と下の句のあいだ
-      await sleep(t0 + (slot + gap) * beat - performance.now());
+      if (last) break;
+      const end = Math.max(t0 + sung * beat, performance.now());
+      await sleep(end + (kamiEnd ? MA : BREATH * beat) - performance.now());
       if (!alive()) return false;
     }
     return alive();

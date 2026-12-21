@@ -2,7 +2,8 @@
 import { POEMS, COLORS } from '../js/data.js';
 import * as R from '../js/plus-rules.js';
 import { NORMALIZE, KEYS } from '../js/plus-store.js';
-import { MEANINGS, meaningOf } from '../js/meanings.js';
+import { MEANINGS, meaningOf, meaningHTML } from '../js/meanings.js';
+import { ALLOWED } from '../js/kanji.js';
 
 let fail = 0;
 let n = 0;
@@ -84,7 +85,19 @@ eq(got({ ao: 4 }), [], '4首では達成なし');
 eq(got({ ao: 5 }), ['n5'], '5首');
 eq(got({ ao: 20 }, { n5: 1 }), ['c-ao'], '1色20首・前の達成は重複しない');
 eq(got(Object.fromEntries(ids.map((i) => [i, 20]))).length, 8, '100首ですべての達成');
-for (const k of Object.keys(MEANINGS)) ok(POEMS[k - 1] && meaningOf(k), `意味 ${k} に本文と出典がある`);
+// ── 歌の意味：100首そろい、漢字は4年生までの字で、すべてにふりがながある
+eq(Object.keys(MEANINGS).length, 100, '意味は100首ぶん');
+for (const p of POEMS) {
+  const t = meaningOf(p.no) || '';
+  const outside = t.replace(/\{[^|}]+\|[^}]+\}/g, '');
+  const kanji = [...t.matchAll(/\{([^|}]+)\|([^}]+)\}/g)];
+  ok(t.length > 20 && !/[一-鿿々]/.test(outside) && !/[{}|]/.test(outside), `${p.no}番の意味：ふりがなのない漢字や書きまちがいがない`);
+  for (const [, base, yomi] of kanji) {
+    ok([...base].every((c) => c === "々" || ALLOWED.has(c)), `${p.no}番「${base}」は4年生までの漢字`);
+    ok(/^[ぁ-ゖー]+$/.test(yomi) && /^[一-鿿々]+$/.test(base), `${p.no}番「${base}」のふりがな`);
+  }
+}
+ok(meaningHTML(1).includes('<ruby>秋<rt>あき</rt></ruby>') && !meaningHTML(1).includes('{'), 'ふりがなの表示');
 
 // ── 保存：こわれた内容でも止まらない
 for (const name of Object.keys(KEYS)) for (const bad of [{}, { cards: 1, best: [], cleared: 'x', got: null, final: 3, fresh: 5 }, { cards: { 1: null, 2: { seen: -1, hist: 'a', progress: 99 } }, best: { a: null }, cleared: { ao: 'x' } }]) {

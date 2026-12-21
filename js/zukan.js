@@ -1,17 +1,17 @@
 // 百人一首図鑑。100首の習得のようすを見える形にする。
 // 「覚えた」は、おぼえるモードの★3つとまったく同じ判定（records.js の stateOf）。
 
-import { POEMS, POEM_BY_NO, COLORS, colorOfPoem, fullLabel } from './data.js?v=202612201529';
-import { kimarijiLengths, kimarijiText } from './kimari.js?v=202612201529';
-import { readAloud, stopReadAloud, unlockSpeech, speechAvailable } from './reader.js?v=202612201529';
-import { state } from './store.js?v=202612201529';
-import { kamiOf, shimoOf, authorOf, authorKana, easyKanaKus } from './text.js?v=202612201529';
-import { $, esc, show, torifudaHTML } from './ui.js?v=202612201529';
-import { db, put, storageNote } from './plus-store.js?v=202612201529';
-import { ZUKAN_STATES, badgeList, accuracy } from './plus-rules.js?v=202612201529';
-import { stateOf, starsOf, learnedCounts, updateBadges } from './records.js?v=202612201529';
-import { head, bar, chips, rb } from './plus-ui.js?v=202612201529';
-import { meaningOf } from './meanings.js?v=202612201529';
+import { POEMS, POEM_BY_NO, COLORS, colorOfPoem, fullLabel } from './data.js?v=202612211248';
+import { kimarijiLengths, kimarijiText } from './kimari.js?v=202612211248';
+import { readAloud, stopReadAloud, unlockSpeech, speechAvailable } from './reader.js?v=202612211248';
+import { state } from './store.js?v=202612211248';
+import { kamiOf, shimoOf, authorOf, authorKana, easyKanaKus } from './text.js?v=202612211248';
+import { $, esc, show, torifudaHTML } from './ui.js?v=202612211248';
+import { db, put, storageNote } from './plus-store.js?v=202612211248';
+import { ZUKAN_STATES, badgeList, accuracy } from './plus-rules.js?v=202612211248';
+import { stateOf, starsOf, learnedCounts, updateBadges } from './records.js?v=202612211248';
+import { head, bar, chips, rb } from './plus-ui.js?v=202612211248';
+import { meaningHTML, MEANING_NOTE } from './meanings.js?v=202612211248';
 
 const KM_ALL = kimarijiLengths(POEMS.map((p) => p.no));
 const KM_COLOR = new Map(COLORS.flatMap((c) => [...kimarijiLengths(c.nos)]));
@@ -73,7 +73,6 @@ function renderDetail(no) {
   const s = stateOf(no);
   const r = db.weak.cards[no];
   const stars = starsOf(no) || 0;
-  const m = meaningOf(no);
   $('#zukan').innerHTML = `<div class="px-head"><h2>${no}番の歌</h2><button class="btn ghost" data-act="list">← ${rb('図鑑', 'ずかん')}にもどる</button><button class="btn ghost" data-go="home">ホームへ</button></div>
     <article class="zk-detail" style="--team:${c.hex};--team-soft:${c.soft}">
       <div class="zk-fuda"><div class="tf static">${torifudaHTML(p)}</div>${s === 'learned' ? '<span class="zk-stamp">覚えた</span>' : ''}</div>
@@ -85,7 +84,7 @@ function renderDetail(no) {
         <dt>色</dt><dd>${esc(fullLabel(c))}</dd>
         <dt>ようす</dt><dd>${tag(s)}　<span class="stars" role="img" aria-label="星${stars}つ">${'★'.repeat(stars)}${'☆'.repeat(5 - stars)}</span></dd>
         ${r?.seen ? `<dt>練習</dt><dd>${r.seen}回　正答率 ${accuracy({ correct: r.ok, miss: r.ng })}%</dd>` : ''}
-        ${m ? `<dt>意味</dt><dd>${esc(m.text)}<br><small>出典：${esc(m.source)}</small></dd>` : ''}
+        <dt>意味</dt><dd class="zk-mean">${meaningHTML(no)}<br><small>${esc(MEANING_NOTE)}</small></dd>
       </dl>
     </article>
     <div class="row">${speechAvailable() ? `<button class="btn primary" data-act="say" data-no="${no}">▶ この札を聞く</button>` : ''}

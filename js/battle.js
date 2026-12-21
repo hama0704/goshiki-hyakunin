@@ -6,15 +6,16 @@
 //   レベル3：上の句を読み終えたところで
 //   レベル4：決まり字が読まれた瞬間に
 // お手つき（ちがう札にさわる）をしたら、その歌はもう取れない。
+// 一時停止：読み上げ中でないときだけ押せる。止めているあいだは次の歌を読まない（覚える時間も止まる）。
 
-import { POEMS, POEM_BY_NO, COLOR_BY_ID, fullLabel } from './data.js?v=202612201529';
-import { kimarijiLengths, kimarijiText } from './kimari.js?v=202612201529';
-import { Reader, unlockSpeech, stopSpeech } from './reader.js?v=202612201529';
-import { TITLES, LEVELS, pointsForResult, tierOf } from './titles.js?v=202612201529';
-import { state, save } from './store.js?v=202612201529';
-import { kamiOf, shimoOf } from './text.js?v=202612201529';
-import { $, esc, show, shuffle, torifudaHTML, Yomifuda, ask } from './ui.js?v=202612201529';
-import { recordPractice, newSession } from './records.js?v=202612201529';
+import { POEMS, POEM_BY_NO, COLOR_BY_ID, fullLabel } from './data.js?v=202612211248';
+import { kimarijiLengths, kimarijiText } from './kimari.js?v=202612211248';
+import { Reader, unlockSpeech, stopSpeech } from './reader.js?v=202612211248';
+import { TITLES, LEVELS, pointsForResult, tierOf } from './titles.js?v=202612211248';
+import { state, save } from './store.js?v=202612211248';
+import { kamiOf, shimoOf } from './text.js?v=202612211248';
+import { $, esc, show, shuffle, torifudaHTML, Yomifuda, ask } from './ui.js?v=202612211248';
+import { recordPractice, newSession } from './records.js?v=202612211248';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -56,6 +57,7 @@ export function startBattle(colorId, level, extra = null) {
     my: 0, cpu: 0, otetsuki: 0,
     idx: -1, current: null, locked: false, count: 0, kimariAt: 0, kimariTime: 0,
     cpuTimer: null, finished: false, aborted: false, phase: 'memorize',
+    reading: false, paused: false, waiting: false,
     reactions: [], extra, session: newSession(),
   };
   const s = state.settings;
@@ -69,6 +71,7 @@ export function startBattle(colorId, level, extra = null) {
   $('#battle').style.setProperty('--team-soft', color.soft);
   renderBoard();
   updateScore();
+  updatePause();
   show('battle');
   fitBoard();
   setTimeout(fitBoard, 400); // 文字の読み込みで上の高さが変わることがあるため、もう一度
@@ -109,9 +112,17 @@ function memorize(g) {
   $('#read-no').textContent = 'よみはじめる前に';
   $('#kimari-tip').classList.remove('show');
   setMsg(`札の位置を覚えましょう（あと ${MEMORIZE_SEC} 秒で読みはじめます）`, 'memo');
-  const end = Date.now() + MEMORIZE_SEC * 1000;
+  let end = Date.now() + MEMORIZE_SEC * 1000;
+  let rest = MEMORIZE_SEC * 1000;
   const tick = () => {
     if (game !== g || g.aborted) return;
+    if (g.paused) {
+      end = Date.now() + rest;
+      setMsg(PAUSE_MSG, 'memo');
+      setTimeout(tick, 200);
+      return;
+    }
+    rest = Math.max(0, end - Date.now());
     const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
     const n = $('#memo-n');
     if (n) {
@@ -125,6 +136,38 @@ function memorize(g) {
     nextCard();
   };
   tick();
+}
+
+const PAUSE_MSG = '一時停止中です。「再開」をおすと、次の歌を読みます';
+
+/** 一時停止ボタンの表示。読み上げ中・対戦が終わったあとは押せない */
+function updatePause() {
+  const b = $('#bt-pause');
+  if (!b || !game) return;
+  b.textContent = game.paused ? '再開' : '一時停止';
+  b.setAttribute('aria-pressed', String(game.paused));
+  b.classList.toggle('on', game.paused);
+  b.disabled = game.reading || game.finished || game.aborted;
+  b.title = b.disabled && game.reading ? '読み上げ中は押せません' : '';
+}
+
+function togglePause() {
+  if (!game || game.reading || game.finished || game.aborted) return;
+  game.paused = !game.paused;
+  if (game.paused) {
+    setMsg(PAUSE_MSG, 'memo');
+  } else {
+    setMsg(game.phase === 'memorize' ? '' : 'つづけます。よく聞いて…', '');
+    if (game.waiting) { game.waiting = false; nextCard(); }
+  }
+  updatePause();
+}
+
+/** 次の歌へ。一時停止中なら、再開されるまで待つ */
+function advance() {
+  if (game.aborted) return;
+  if (game.paused) { game.waiting = true; setMsg(PAUSE_MSG, 'memo'); updatePause(); return; }
+  nextCard();
 }
 
 async function nextCard() {
@@ -147,7 +190,11 @@ async function nextCard() {
   game.yf.set(poem, game.color.hex);
   if (game.idx > 0) setMsg('', '');
 
-  const finished = await game.reader.read(poem, { startDelay: game.idx === 0 ? 1200 : 600 });
+  const g = game;
+  g.reading = true;
+  updatePause();
+  const finished = await g.reader.read(poem, { startDelay: g.idx === 0 ? 1200 : 600 });
+  if (g.current === poem) { g.reading = false; updatePause(); }
   // 読み終えても誰も取っていなければ、CPUの予定を（まだなら）ここで実行
   if (finished && !game.resolved && !game.cpuFired) fireCpu();
 }
@@ -204,6 +251,8 @@ async function resolveCard(who) {
   game.resolved = true;
   clearTimeout(game.cpuTimer);
   game.reader.stop();
+  game.reading = false;
+  updatePause();
   const poem = game.current;
   game.taken.set(poem.no, who);
   if (who === 'me') game.my++; else game.cpu++;
@@ -232,11 +281,12 @@ async function resolveCard(who) {
 
   await sleep(who === 'cpu' ? 2300 : 1700);
   btn.classList.add('gone');
-  if (!game.aborted) nextCard();
+  if (!game.aborted) advance();
 }
 
 function finish() {
   game.finished = true;
+  updatePause();
   stopSpeech();
   const { color, level, my, cpu } = game;
   const before = state.points[color.id];
@@ -296,6 +346,7 @@ export async function quitBattle() {
   if (!yes) {
     // つづける：同じ歌をはじめから読み直す
     if (game.phase === 'play' && !game.resolved) { game.idx--; nextCard(); }
+    updatePause();
     return false;
   }
   game.aborted = true;
@@ -324,6 +375,7 @@ function fitBoard() {
 
 export function initBattle() {
   $('#board').addEventListener('pointerdown', onTap);
+  $('#bt-pause').addEventListener('click', togglePause);
   addEventListener('resize', () => requestAnimationFrame(fitBoard));
   addEventListener('orientationchange', () => setTimeout(fitBoard, 300));
 }

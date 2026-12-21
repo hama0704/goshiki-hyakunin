@@ -4,13 +4,14 @@
 // 正解を重ねるほど「覚えた度（★0〜5）」が上がり、★3以上で「覚えた」。
 // クイズは覚えた度が低い歌ほど多く出る。まちがえやすい「出だしが似た歌」を選択肢に混ぜる。
 
-import { POEM_BY_NO, COLORS, COLOR_BY_ID, fullLabel } from './data.js?v=202612201529';
-import { kimarijiLengths, kimarijiText, kamiYomiFlat, kamiKanaFlat } from './kimari.js?v=202612201529';
-import { readAloud, stopReadAloud, unlockSpeech } from './reader.js?v=202612201529';
-import { state, save } from './store.js?v=202612201529';
-import { kamiOf, shimoOf, authorOf, easyKanaKus } from './text.js?v=202612201529';
-import { $, esc, show, shuffle, torifudaHTML } from './ui.js?v=202612201529';
-import { recordPractice, newSession } from './records.js?v=202612201529';
+import { POEM_BY_NO, COLORS, COLOR_BY_ID, fullLabel } from './data.js?v=202612211248';
+import { meaningHTML, MEANING_NOTE } from './meanings.js?v=202612211248';
+import { kimarijiLengths, kimarijiText, kamiYomiFlat, kamiKanaFlat } from './kimari.js?v=202612211248';
+import { readAloud, stopReadAloud, unlockSpeech } from './reader.js?v=202612211248';
+import { state, save } from './store.js?v=202612211248';
+import { kamiOf, shimoOf, authorOf, easyKanaKus } from './text.js?v=202612211248';
+import { $, esc, show, shuffle, torifudaHTML } from './ui.js?v=202612211248';
+import { recordPractice, newSession } from './records.js?v=202612211248';
 
 let colorId = 'ao';
 let quiz = null;
@@ -60,11 +61,13 @@ function renderList() {
           <div class="pl-kami">${esc(kamiOf(p).join('　'))}</div>
           <div class="pl-shimo">${esc(shimoOf(p).join('　'))}</div>
           <div class="pl-kana"><mark>${esc(kana.slice(0, k))}</mark>${esc(kana.slice(k))}　${esc(easyKanaKus(p).slice(3).join(''))}</div>
+          <p class="pl-mean"><span class="mean-tag">いみ</span>${meaningHTML(no)}</p>
           <div class="pl-meta">${no}番　${esc(authorOf(p))}　<span class="stars">${stars(no)}</span></div>
         </div>
         <button class="btn listen" data-say="${no}" aria-label="読み上げ">▶ 聞く</button>
       </li>`;
-    }).join('')}</ul>`;
+    }).join('')}</ul>
+    <p class="muted mean-note">${esc(MEANING_NOTE)}</p>`;
 }
 
 function pickQuestions(nos, n) {
