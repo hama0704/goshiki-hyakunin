@@ -4,14 +4,14 @@
 // 正解を重ねるほど「覚えた度（★0〜5）」が上がり、★3以上で「覚えた」。
 // クイズは覚えた度が低い歌ほど多く出る。まちがえやすい「出だしが似た歌」を選択肢に混ぜる。
 
-import { POEM_BY_NO, COLORS, COLOR_BY_ID, fullLabel } from './data.js?v=202612211248';
-import { meaningHTML, MEANING_NOTE } from './meanings.js?v=202612211248';
-import { kimarijiLengths, kimarijiText, kamiYomiFlat, kamiKanaFlat } from './kimari.js?v=202612211248';
-import { readAloud, stopReadAloud, unlockSpeech } from './reader.js?v=202612211248';
-import { state, save } from './store.js?v=202612211248';
-import { kamiOf, shimoOf, authorOf, easyKanaKus } from './text.js?v=202612211248';
-import { $, esc, show, shuffle, torifudaHTML } from './ui.js?v=202612211248';
-import { recordPractice, newSession } from './records.js?v=202612211248';
+import { POEM_BY_NO, COLORS, COLOR_BY_ID, fullLabel } from './data.js?v=202612212258';
+import { meaningHTML, MEANING_NOTE } from './meanings.js?v=202612212258';
+import { kimarijiLengths, kimarijiText, kamiYomiFlat, kamiKanaFlat } from './kimari.js?v=202612212258';
+import { readAloud, stopReadAloud, unlockSpeech } from './reader.js?v=202612212258';
+import { state, save } from './store.js?v=202612212258';
+import { kamiOf, shimoOf, authorOf, easyKanaKus } from './text.js?v=202612212258';
+import { $, esc, show, shuffle, torifudaHTML } from './ui.js?v=202612212258';
+import { recordPractice, newSession } from './records.js?v=202612212258';
 
 let colorId = 'ao';
 let quiz = null;

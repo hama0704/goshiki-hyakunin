@@ -108,5 +108,25 @@ for (const name of Object.keys(KEYS)) for (const bad of [{}, { cards: 1, best: [
 { const c = { 5: play('xA oB') }; eq(NORMALIZE.weak({ cards: c }).cards, c, '札の記録は保存しても変わらない'); eq(NORMALIZE.boss(JSON.parse(JSON.stringify(p5))), p5, 'ボスの記録は保存しても変わらない'); }
 ok(!Object.values(KEYS).includes('goshiki-hyakunin-v1'), 'もとのゲームの保存キーとぶつからない');
 
+// ── 録音した読み上げ：タイミングが歌の文字とそろい、音声ファイルがある
+{
+  const { VOICE } = await import('../js/voice-timing.js');
+  const { existsSync } = await import('node:fs');
+  const speeds = Object.keys(VOICE).filter((k) => k !== 'ver');
+  ok(speeds.length > 0, '録音した読み上げがある');
+  for (const sp of speeds) {
+    eq(Object.keys(VOICE[sp]).length, 100, `${sp}：100首ぶん`);
+    for (const p of POEMS) {
+      const v = VOICE[sp][p.no];
+      if (!v) continue;
+      const kus = [...p.kamiYomi, ...p.shimoYomi];
+      const flat = v.t.flat();
+      ok(v.t.length === 5 && v.t.every((row, i) => row.length === kus[i].length), `${sp} ${p.no}番：文字の数とタイミングの数が同じ`);
+      ok(flat.every((x, i) => i === 0 || x > flat[i - 1]) && v.t[2].at(-1) < v.kamiEnd && v.kamiEnd < v.t[3][0] && flat.at(-1) < v.end, `${sp} ${p.no}番：タイミングが順に進む`);
+      ok(existsSync(new URL(`../audio/${sp}/${String(p.no).padStart(3, '0')}.mp3`, import.meta.url)), `${sp} ${p.no}番の音声ファイル`);
+    }
+  }
+}
+
 console.log(fail ? `\n${fail} / ${n} 件 NG` : `\n追加機能 ${n}件 すべてOK`);
 process.exit(fail ? 1 : 0);

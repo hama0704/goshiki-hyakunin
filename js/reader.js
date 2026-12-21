@@ -7,7 +7,12 @@
 //   ・下の句の終わりの音は、さらに長くのばして余韻を残す
 //   ・声は少し低め・落ち着いた調子にする（声の高さの細かい上げ下げは、端末の声にまかせるしかない）
 //
-// ■ 音声と文字をそろえる方法
+// ■ 録音した読み上げ（VOICEVOX:九州そら）
+//   audio/<速さ>/<番号>.mp3 に、かるたの読み方（音程をそろえ、句の終わりをのばす）で作った音声がある
+//   （作り方は tools/make-voices.mjs）。文字を出すタイミングは js/voice-timing.js に1文字ずつ入っている。
+//   音声ONのときはこれを鳴らし、読みこめないときだけ下の「端末の声」に切りかえる。
+//
+// ■ 音声と文字をそろえる方法（端末の声のとき）
 //   speechSynthesis は1文字ごとのタイミングを教えてくれない。そこで
 //   1) 端末の声が「1拍にどれくらいかかるか」を実測し（最初に無音で1回測る＋読むたびに更新）
 //   2) 句ごとに読む速さ（rate）を調整して、句がちょうど決まった拍数で読み終わるようにし
@@ -21,6 +26,38 @@ const HOLD = { ku: 1, kami: 3, last: 5 };              // 句の終わりの音�
 const BREATH = 0.5;                                    // 句と句のあいだの息つぎ（拍）
 const MA = 1000;                                       // 上の句と下の句のあいだの間（ミリ秒）
 const SMALL = 'ゃゅょぁぃぅぇぉゎ';
+
+// ── 録音した読み上げ ─────────────────────────────
+let actx = null;
+function audioCtx() {
+  if (!actx) {
+    const C = window.AudioContext || window.webkitAudioContext;
+    if (!C) return null;
+    try { actx = new C(); } catch { return null; }
+  }
+  return actx;
+}
+let timing = null;
+const loadTiming = () => (timing ||= import('./voice-timing.js?v=202612211248').then((m) => m.VOICE).catch(() => null));
+const bytesCache = new Map(); // "速さ/番号" → Promise<ArrayBuffer|null>（mp3のまま持つ。1首 100KB ほど）
+function clipBytes(no, speed, ver) {
+  const key = `${speed}/${no}`;
+  if (!bytesCache.has(key)) {
+    const url = `audio/${speed}/${String(no).padStart(3, '0')}.mp3?v=${ver}`;
+    bytesCache.set(key, fetch(url).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null));
+  }
+  return bytesCache.get(key);
+}
+const decode = (ctx, bytes) => new Promise((res) => {
+  try { ctx.decodeAudioData(bytes.slice(0), res, () => res(null)); } catch { res(null); }
+});
+
+/** 対戦などで、これから読む歌の音声を先に読みこんでおく */
+export async function preloadVoices(nos, speed = 'normal') {
+  const t = await loadTiming();
+  if (!t?.[speed]) return;
+  for (const no of nos) clipBytes(no, speed, t.ver);
+}
 export const moraOf = (s) => [...s].filter((c) => !SMALL.includes(c)).length;
 
 let jaVoice = null;
@@ -43,6 +80,17 @@ export const speechAvailable = () => 'speechSynthesis' in window;
 
 /** iPhone/iPad はボタンを押した瞬間に一度話させないと音が出ないため、開始ボタンで呼ぶ */
 export function unlockSpeech() {
+  const ctx = audioCtx();
+  if (ctx) {
+    try {
+      ctx.resume?.();
+      const src = ctx.createBufferSource();
+      src.buffer = ctx.createBuffer(1, 1, 22050);
+      src.connect(ctx.destination);
+      src.start(0);
+    } catch { /* 音が出なくても文字は出る */ }
+  }
+  loadTiming();
   if (!speechAvailable()) return;
   try {
     const u = new SpeechSynthesisUtterance(' ');
@@ -96,7 +144,7 @@ export function stopSpeech() {
 export class Reader {
   constructor({ speed = 'normal', voice = true, onProgress }) {
     this.speed = speed;
-    this.voice = voice && speechAvailable();
+    this.voice = voice && (speechAvailable() || Boolean(window.AudioContext || window.webkitAudioContext));
     this.onProgress = onProgress;
     this.token = 0;
   }
@@ -104,6 +152,51 @@ export class Reader {
   stop() {
     this.token++;
     stopSpeech();
+    try { this.src?.stop(); } catch { /* もう止まっている */ }
+    this.src = null;
+  }
+
+  /**
+   * 録音した音声で読む。使えないとき（読みこめない・音が出せない）は null を返し、端末の声に切りかえる。
+   */
+  async readClip(poem, { startDelay, kamiOnly }, alive) {
+    const t0 = performance.now();
+    const ctx = audioCtx();
+    const all = await loadTiming();
+    const tm = all?.[this.speed]?.[poem.no];
+    if (!ctx || !tm) return null;
+    const bytes = await clipBytes(poem.no, this.speed, all.ver);
+    if (!alive()) return false;
+    const buf = bytes && await decode(ctx, bytes);
+    if (!alive()) return false;
+    if (!buf) return null;
+    if (ctx.state !== 'running') { try { await ctx.resume(); } catch { /* 下で判定 */ } }
+    if (ctx.state !== 'running') return null;
+    await sleep(startDelay - (performance.now() - t0));
+    if (!alive()) return false;
+
+    const end = Math.min(buf.duration, kamiOnly ? tm.kamiEnd : tm.end);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(ctx.destination);
+    const lead = 0.05;
+    src.start(ctx.currentTime + lead, 0, end);
+    this.src = src;
+    const p0 = performance.now() + lead * 1000;
+
+    let count = 0;
+    const segs = kamiOnly ? tm.t.slice(0, 3) : tm.t;
+    for (let s = 0; s < segs.length; s++) {
+      for (let i = 0; i < segs[s].length; i++) {
+        await sleep(p0 + segs[s][i] * 1000 - performance.now());
+        if (!alive()) return false;
+        count++;
+        this.onProgress?.({ seg: s, inSeg: i + 1, count });
+      }
+    }
+    await sleep(p0 + end * 1000 - performance.now());
+    if (this.src === src) this.src = null;
+    return alive();
   }
 
   /**
@@ -116,8 +209,14 @@ export class Reader {
     const alive = () => my === this.token;
     const segs = kamiOnly ? [...poem.kamiYomi] : [...poem.kamiYomi, ...poem.shimoYomi];
     const beat = BEAT[this.speed] || BEAT.normal;
-    const voice = this.voice;
+    const voice = this.voice && speechAvailable(); // 端末の声を使うか（録音が使えないとき）
     let count = 0;
+
+    if (this.voice) {
+      const done = await this.readClip(poem, { startDelay, kamiOnly }, alive);
+      if (done !== null) return done;
+      if (!alive()) return false;
+    }
 
     const t = performance.now();
     if (voice) { stopSpeech(); await calibrate(); }
@@ -170,7 +269,7 @@ export class Reader {
 /** 一覧やクイズの「▶聞く」用。同じリズムで1首（または上の句）を読む */
 let listener = null;
 export function readAloud(poem, { speed = 'normal', kamiOnly = false } = {}) {
-  if (!speechAvailable()) return;
+  if (!speechAvailable() && !audioCtx()) return;
   listener?.stop();
   listener = new Reader({ speed, voice: true });
   listener.read(poem, { startDelay: 150, kamiOnly });

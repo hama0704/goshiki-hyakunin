@@ -1,10 +1,10 @@
 // 札ごとの練習の記録と、図鑑の達成。おぼえる・対戦・チャレンジ・ハンターのどこで答えても、ここに1回ずつ足す。
 // もとのゲームの★や得点には、いっさいさわらない（★は読むだけ）。
 
-import { COLORS } from './data.js?v=202612211248';
-import { state } from './store.js?v=202612211248';
-import { db, put } from './plus-store.js?v=202612211248';
-import { practiced, newBadges, zukanState, LEARNED_STARS } from './plus-rules.js?v=202612211248';
+import { COLORS } from './data.js?v=202612212258';
+import { state } from './store.js?v=202612212258';
+import { db, put } from './plus-store.js?v=202612212258';
+import { practiced, newBadges, zukanState, LEARNED_STARS } from './plus-rules.js?v=202612212258';
 
 /** 練習1回ぶんの目印。クイズ1回・対戦1試合・チャレンジ1回ごとに新しくする */
 export const newSession = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;

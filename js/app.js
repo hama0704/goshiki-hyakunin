@@ -1,15 +1,15 @@
 // 画面の切り替え・ホーム（称号一覧）・対戦の準備・設定。
 
-import { COLORS, COLOR_BY_ID, POEM_BY_NO, fullLabel } from './data.js?v=202612211248';
-import { TITLES, LEVELS, tierOf, LOW_LEVEL_CAP_TIER } from './titles.js?v=202612211248';
-import { levelOf } from './tylevel.js?v=202612211248';
-import { state, save, resetAll } from './store.js?v=202612211248';
-import { $, esc, show, ask } from './ui.js?v=202612211248';
-import { startBattle, quitBattle, initBattle, isBossBattle } from './battle.js?v=202612211248';
-import { openLearn, initLearn, learnedCount } from './learn.js?v=202612211248';
-import { openTyping, initTyping, stopTyping, levelCard } from './typing.js?v=202612211248';
-import { speechAvailable, unlockSpeech, readAloud, stopReadAloud, stopSpeech } from './reader.js?v=202612211248';
-import { initPlus, openPlus, quitPlus, leavePlus, renderPlusHome, plusSettingsHTML, clearPlus } from './plus.js?v=202612211248';
+import { COLORS, COLOR_BY_ID, POEM_BY_NO, fullLabel } from './data.js?v=202612212258';
+import { TITLES, LEVELS, tierOf, LOW_LEVEL_CAP_TIER } from './titles.js?v=202612212258';
+import { levelOf } from './tylevel.js?v=202612212258';
+import { state, save, resetAll } from './store.js?v=202612212258';
+import { $, esc, show, ask } from './ui.js?v=202612212258';
+import { startBattle, quitBattle, initBattle, isBossBattle } from './battle.js?v=202612212258';
+import { openLearn, initLearn, learnedCount } from './learn.js?v=202612212258';
+import { openTyping, initTyping, stopTyping, levelCard } from './typing.js?v=202612212258';
+import { speechAvailable, unlockSpeech, readAloud, stopReadAloud, stopSpeech } from './reader.js?v=202612212258';
+import { initPlus, openPlus, quitPlus, leavePlus, renderPlusHome, plusSettingsHTML, clearPlus } from './plus.js?v=202612212258';
 
 let setupColor = 'ao';
 let setupLevel = 2;
@@ -81,7 +81,7 @@ function renderSettings() {
   const seg = (name, opts) => `<div class="seg" data-name="${name}">${opts.map(([v, l]) => `<button class="${s[name] === v ? 'on' : ''}" data-v="${v}">${esc(l)}</button>`).join('')}</div>`;
   $('#settings-main').innerHTML = `
     <div class="set-row"><span>読み上げの音声</span>${seg('voice', [[true, 'ON'], [false, 'OFF']])}</div>
-    ${speechAvailable() ? '' : '<p class="muted">この端末では音声読み上げが使えません（文字の表示だけで遊べます）。</p>'}
+    <p class="muted credit">読み上げ音声：VOICEVOX:九州そら（読みこめないときは、端末の声で読みます）</p>
     <div class="set-row"><span>読む速さ</span>${seg('speed', [['slow', 'ゆっくり'], ['normal', 'ふつう'], ['fast', 'はやい']])}</div>
     <div class="set-row"><span>歌の文字</span>${seg('fudaText', [['kana', 'すべてひらがな'], ['kanji', '漢字まじり（小4までの漢字）']])}</div>
     <div class="set-row"><span>決まり字を知らせる</span>${seg('showKimari', [[true, 'ON'], [false, 'OFF']])}</div>
