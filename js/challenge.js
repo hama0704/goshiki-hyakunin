@@ -4,16 +4,16 @@
 // - ほかのタブに移ったら自動で止まり、「つづける」で同じ残り時間から再開する。
 // - 読み上げは、対戦と同じ Reader（8拍のリズム）。上の句のあと、下の句まで続けて読む。
 
-import { POEM_BY_NO, fullLabel } from './data.js?v=202612212333';
-import { kimarijiLengths, kimarijiText } from './kimari.js?v=202612212333';
-import { Reader, unlockSpeech, stopSpeech, speechAvailable, preloadVoices } from './reader.js?v=202612212333';
-import { state } from './store.js?v=202612212333';
-import { kamiOf } from './text.js?v=202612212333';
-import { $, esc, show, shuffle, torifudaHTML, Yomifuda, ask } from './ui.js?v=202612212333';
-import { db, put, storageNote } from './plus-store.js?v=202612212333';
-import { newTally, addAnswer, accuracy, bestKey, praises, Countdown, roundOrder, CH_SECONDS } from './plus-rules.js?v=202612212333';
-import { recordPractice, newSession } from './records.js?v=202612212333';
-import { SETS, setOf, setChips, chips, head } from './plus-ui.js?v=202612212333';
+import { POEM_BY_NO, fullLabel } from './data.js?v=202612220748';
+import { kimarijiLengths, kimarijiText } from './kimari.js?v=202612220748';
+import { Reader, unlockSpeech, stopSpeech, speechAvailable, preloadVoices } from './reader.js?v=202612220748';
+import { state } from './store.js?v=202612220748';
+import { kamiOf } from './text.js?v=202612220748';
+import { $, esc, show, shuffle, torifudaHTML, Yomifuda, ask } from './ui.js?v=202612220748';
+import { db, put, storageNote } from './plus-store.js?v=202612220748';
+import { newTally, addAnswer, accuracy, bestKey, praises, Countdown, roundOrder, CH_SECONDS } from './plus-rules.js?v=202612220748';
+import { recordPractice, newSession } from './records.js?v=202612220748';
+import { SETS, setOf, setChips, chips, head } from './plus-ui.js?v=202612220748';
 
 const MODES = [
   { id: 'both', label: '音と文字', voice: true, desc: '読む声に合わせて、上の句の文字も出ます。' },

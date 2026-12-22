@@ -1,13 +1,13 @@
 // 追加機能のまとめ役。app.js からは、ここにある関数だけを呼ぶ。
 
-import { openChallenge, quitChallenge, stopChallenge, initChallenge } from './challenge.js?v=202612212333';
-import { openHunter, startHunt, stopHunter, initHunter } from './hunter.js?v=202612212333';
-import { openBoss, initBoss, crestCount } from './boss.js?v=202612212333';
-import { openZukan, initZukan, zukanTotal } from './zukan.js?v=202612212333';
-import { $, ask } from './ui.js?v=202612212333';
-import { db, clear } from './plus-store.js?v=202612212333';
-import { updateBadges } from './records.js?v=202612212333';
-import { bar, rb } from './plus-ui.js?v=202612212333';
+import { openChallenge, quitChallenge, stopChallenge, initChallenge } from './challenge.js?v=202612220748';
+import { openHunter, startHunt, stopHunter, initHunter } from './hunter.js?v=202612220748';
+import { openBoss, initBoss, crestCount } from './boss.js?v=202612220748';
+import { openZukan, initZukan, zukanTotal } from './zukan.js?v=202612220748';
+import { $, ask } from './ui.js?v=202612220748';
+import { db, clear } from './plus-store.js?v=202612220748';
+import { updateBadges } from './records.js?v=202612220748';
+import { bar, rb } from './plus-ui.js?v=202612220748';
 
 export function initPlus() {
   initChallenge();

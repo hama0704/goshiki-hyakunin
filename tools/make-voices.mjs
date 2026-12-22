@@ -11,8 +11,12 @@
 //     句の頭の1音だけ少し低く入り、句の中でごくわずかに下がっていく
 //   ・1音の長さをそろえる（速さの設定ごとに、1音＝0.30／0.245／0.20秒）
 //   ・句の終わりの音をのばし、句と句のあいだはひと息だけ
-//   ・上の句の終わりは長くのばして少し下げ（余韻）、1秒の間をおいて下の句へ
+//   ・上の句の終わりは長くのばし、だんだん小さくして（余韻）、1秒の間をおいて下の句へ
 //   ・下の句の終わりは、さらに長くのばして余韻を残す
+//   ※ 1つの母音を約0.5秒より長くのばすと、エンジンの声がこわれて、低い「ブー」という機械音になる
+//     （声の部品が止まって、1秒に約94回くり返す音になる）。そこで、のばす長さは END_MAX 秒までにして、
+//     上の句・下の句の終わりは音量をなめらかに下げて余韻にする。
+//     作った音声は buzzAt() で調べ、こわれた所があれば、のばす長さを短くして作り直す
 //
 // 利用規約：VOICEVOX:九州そら（クレジット表記をすれば商用・非商用で利用可。https://zunko.jp/con_ongen_kiyaku.html）
 
@@ -30,14 +34,15 @@ const MORA = { slow: 0.30, normal: 0.245, fast: 0.20 };
 const RULE = {
   kuEnd: 0.30,      // 句の終わりの音を、これだけのばす
   breath: 0.12,     // 句と句のあいだの息つぎ
-  kamiEnd: 0.85,    // 上の句の終わりの音をのばす
-  kamiTail: 0.45,   // その後、少し下げてのばす（余韻）
+  kamiEnd: 0.30,    // 上の句の終わりの音をのばす（最後の kamiFade 秒で小さくしていく）
+  kamiFade: 0.32,
   ma: 1.0,          // 上の句と下の句のあいだの間（速さによらず同じくらい）
-  lastEnd: 1.0,     // 下の句の終わりの音をのばす
-  lastTail: 0.8,    // その後の余韻
+  lastEnd: 0.30,    // 下の句の終わりの音をのばす
+  lastFade: 0.38,
   pre: 0.15, post: 0.25,
 };
-const PITCH = { base: -0.03, head: -0.05, drift: 0.04, end: -0.02, kamiTail: -0.10, lastTail: -0.14 };
+const PITCH = { base: -0.03, head: -0.05, drift: 0.04, end: -0.02 };
+const END_MAX = 0.50; // 句の終わりの母音の長さの上限（秒）。これより長いと声がこわれやすい
 
 const SMALL = 'ゃゅょぁぃぅぇぉゎ';
 const toKata = (s) => s.replace(/[ぁ-ゖ]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60));
@@ -82,6 +87,65 @@ function toMp3(lame, wav) {
   return { mp3: Buffer.concat(out), sec: pcm.length / rate };
 }
 
+/** 声がこわれた所（1秒に約94回くり返す「ブー」という音）を探して、その時刻（秒）を返す */
+function buzzAt(wav) {
+  let i = 12;
+  let rate = 24000;
+  let pcm = null;
+  while (i < wav.length) {
+    const id = wav.toString('ascii', i, i + 4);
+    const size = wav.readUInt32LE(i + 4);
+    if (id === 'fmt ') rate = wav.readUInt32LE(i + 12);
+    if (id === 'data') pcm = new Int16Array(wav.buffer.slice(wav.byteOffset + i + 8, wav.byteOffset + i + 8 + size));
+    i += 8 + size;
+  }
+  const win = Math.round(rate * 0.05);
+  const frame = 256 * (rate / 24000); // エンジンの声の部品1つぶんの長さ
+  const out = [];
+  for (let s = 0; s + win + rate / 60 < pcm.length; s += Math.round(rate * 0.05)) {
+    let e0 = 0;
+    for (let k = 0; k < win; k++) e0 += pcm[s + k] * pcm[s + k];
+    if (Math.sqrt(e0 / win) < 250) continue; // 小さい音は調べない
+    let best = 0;
+    let lag = 0;
+    for (let L = Math.round(rate / 500); L < Math.round(rate / 60); L++) {
+      let c = 0;
+      let e = 0;
+      for (let k = 0; k < win; k++) { c += pcm[s + k] * pcm[s + k + L]; e += pcm[s + k] ** 2 + pcm[s + k + L] ** 2; }
+      const r = e ? (2 * c) / e : 0;
+      if (r > best) { best = r; lag = L; }
+    }
+    if (Math.abs(lag - frame) <= 2 && best > 0.6) out.push(+(s / rate).toFixed(2));
+  }
+  return out;
+}
+
+/** WAV の音量を、指定の区間でなめらかに 0 まで下げる（区間の後ろ、次の音の前までは無音にする） */
+function fadeOut(wav, fades) {
+  let i = 12;
+  while (i < wav.length) {
+    const id = wav.toString('ascii', i, i + 4);
+    const size = wav.readUInt32LE(i + 4);
+    if (id === 'fmt ') var rate = wav.readUInt32LE(i + 12);
+    if (id === 'data') {
+      const base = i + 8;
+      const n = size / 2;
+      for (const [a, b] of fades) {
+        const s0 = Math.max(0, Math.round(a * rate));
+        const s1 = Math.min(n, Math.round(b * rate));
+        const s2 = Math.min(n, s1 + Math.round(0.08 * rate)); // 終わったすぐ後の、のこりの音も消す
+        for (let p = s0; p < s2; p++) {
+          const x = p >= s1 ? 1 : (p - s0) / (s1 - s0);
+          const g = p >= s1 ? 0 : 0.5 * (1 + Math.cos(Math.PI * x)); // 1 → 0
+          wav.writeInt16LE(Math.round(wav.readInt16LE(base + p * 2) * g), base + p * 2);
+        }
+      }
+    }
+    i += 8 + size;
+  }
+  return wav;
+}
+
 const vowelOf = (m) => (m.vowel || 'a').toLowerCase().replace('cl', 'u');
 
 let speeds = [];
@@ -118,7 +182,9 @@ async function main() {
     mkdirSync(new URL(`audio/${speed}/`, outDir), { recursive: true });
     for (const poem of POEMS.filter((p) => !tryNos || tryNos.includes(p.no))) {
       const kus = [...poem.kamiYomi, ...poem.shimoYomi];
+      for (let attempt = 0; ; attempt++) {
       const phrases = [];
+      const phrasesFade = [];
       for (let s = 0; s < 5; s++) {
         const groups = moraGroups(kus[s]);
         const kana = toKata(groups[0]) + "'" + toKata(groups.slice(1).join(''));
@@ -136,12 +202,10 @@ async function main() {
         const isKamiEnd = s === 2;
         const isLast = s === 4;
         lastM.pitch = P + PITCH.end;
-        lastM.vowel_length += (isLast ? RULE.lastEnd : isKamiEnd ? RULE.kamiEnd : RULE.kuEnd) * k;
-        if (isKamiEnd || isLast) {
-          // 余韻：同じ母音を少し下げてのばす
-          ap.moras.push({ text: lastM.text, consonant: null, consonant_length: null, vowel: lastM.vowel,
-            vowel_length: (isLast ? RULE.lastTail : RULE.kamiTail) * k, pitch: P + (isLast ? PITCH.lastTail : PITCH.kamiTail) });
-        }
+        const hold = (isLast ? RULE.lastEnd : isKamiEnd ? RULE.kamiEnd : RULE.kuEnd) * k;
+        const endMax = END_MAX * (1 - 0.15 * attempt); // 作り直すたびに短くする
+        lastM.vowel_length = Math.max(lastM.vowel_length, Math.min(lastM.vowel_length + hold, endMax));
+        if (isKamiEnd || isLast) phrasesFade.push({ s, len: Math.min((isLast ? RULE.lastFade : RULE.kamiFade) * k, lastM.vowel_length * 0.8) });
         const pause = isLast ? 0 : isKamiEnd ? RULE.ma * Math.max(1, k) : RULE.breath * k;
         ap.pause_mora = isLast ? null : { text: '、', consonant: null, consonant_length: null, vowel: 'pau', vowel_length: pause, pitch: 0 };
         phrases.push({ ap, groups, chars: [...kus[s]] });
@@ -151,6 +215,7 @@ async function main() {
       let t = RULE.pre;
       const times = [];
       let kamiEnd = 0;
+      const fades = []; // [始まり, 終わり]（秒）：この間で音量を 1→0 にする
       phrases.forEach(({ ap, groups }, s) => {
         const row = [];
         ap.moras.forEach((m, i) => {
@@ -161,6 +226,8 @@ async function main() {
           t += (m.consonant_length || 0) + m.vowel_length;
         });
         times.push(row);
+        const fd = phrasesFade.find((f) => f.s === s);
+        if (fd) fades.push([t - fd.len, t]);
         if (s === 2) kamiEnd = t + 0.1;
         if (ap.pause_mora) t += ap.pause_mora.vowel_length;
       });
@@ -168,12 +235,17 @@ async function main() {
 
       const query = { ...sample, accent_phrases: phrases.map((p) => p.ap), speedScale: 1, pitchScale: 0, intonationScale: 1,
         volumeScale: 1, prePhonemeLength: RULE.pre, postPhonemeLength: RULE.post, outputSamplingRate: 24000, outputStereo: false };
-      const wav = await api(`/synthesis?speaker=${id}`, { body: query, raw: true });
+      const wav = fadeOut(await api(`/synthesis?speaker=${id}`, { body: query, raw: true }), fades);
+      const bad = buzzAt(wav);
+      if (bad.length && attempt < 3) { console.warn(`${poem.no}番 機械音あり（${bad.join(', ')}秒）→ 短くして作り直し`); continue; }
+      if (bad.length) console.warn(`${poem.no}番 機械音が残った（${bad.join(', ')}秒）`);
       const { mp3, sec } = toMp3(lame, wav);
       if (Math.abs(sec - total) > 0.15) console.warn(`${poem.no}番 長さのずれ ${sec.toFixed(2)} / ${total.toFixed(2)}`);
       writeFileSync(new URL(`audio/${speed}/${String(poem.no).padStart(3, '0')}.mp3`, outDir), mp3);
       if (tryNos) writeFileSync(new URL(`audio/${speed}/${String(poem.no).padStart(3, '0')}.wav`, outDir), wav);
       VOICE[speed][poem.no] = { t: times, kamiEnd: +kamiEnd.toFixed(3), end: +sec.toFixed(3) };
+      break;
+      }
     }
     console.log(`${speed}：100首 できた`);
     if (!tryNos) writeTiming(VOICE);

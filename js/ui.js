@@ -1,6 +1,6 @@
 // 画面づくりの小道具と、読み札・取り札の描画。
 
-import { kamiOf, shimoOf, authorOf } from './text.js?v=202612212333';
+import { kamiOf, shimoOf, authorOf } from './text.js?v=202612220748';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

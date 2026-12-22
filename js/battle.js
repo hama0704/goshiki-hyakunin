@@ -8,14 +8,14 @@
 // お手つき（ちがう札にさわる）をしたら、その歌はもう取れない。
 // 一時停止：読み上げ中でないときだけ押せる。止めているあいだは次の歌を読まない（覚える時間も止まる）。
 
-import { POEMS, POEM_BY_NO, COLOR_BY_ID, fullLabel } from './data.js?v=202612212333';
-import { kimarijiLengths, kimarijiText } from './kimari.js?v=202612212333';
-import { Reader, unlockSpeech, stopSpeech, preloadVoices } from './reader.js?v=202612212333';
-import { TITLES, LEVELS, pointsForResult, tierOf } from './titles.js?v=202612212333';
-import { state, save } from './store.js?v=202612212333';
-import { kamiOf, shimoOf } from './text.js?v=202612212333';
-import { $, esc, show, shuffle, torifudaHTML, Yomifuda, ask } from './ui.js?v=202612212333';
-import { recordPractice, newSession } from './records.js?v=202612212333';
+import { POEMS, POEM_BY_NO, COLOR_BY_ID, fullLabel } from './data.js?v=202612220748';
+import { kimarijiLengths, kimarijiText } from './kimari.js?v=202612220748';
+import { Reader, unlockSpeech, stopSpeech, preloadVoices } from './reader.js?v=202612220748';
+import { TITLES, LEVELS, pointsForResult, tierOf } from './titles.js?v=202612220748';
+import { state, save } from './store.js?v=202612220748';
+import { kamiOf, shimoOf } from './text.js?v=202612220748';
+import { $, esc, show, shuffle, torifudaHTML, Yomifuda, ask } from './ui.js?v=202612220748';
+import { recordPractice, newSession } from './records.js?v=202612220748';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const rand = (a, b) => a + Math.random() * (b - a);
