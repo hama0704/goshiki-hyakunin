@@ -1,7 +1,7 @@
 // 追加機能で共通に使う画面の部品。
 
-import { COLORS, POEMS } from './data.js?v=202612221435';
-import { esc } from './ui.js?v=202612221435';
+import { COLORS, POEMS } from './data.js?v=202612221513';
+import { esc } from './ui.js?v=202612221513';
 
 export const rb = (t, yomi) => `<ruby>${esc(t)}<rt>${esc(yomi)}</rt></ruby>`;
 

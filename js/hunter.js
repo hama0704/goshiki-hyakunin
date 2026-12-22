@@ -4,17 +4,17 @@
 // - おぼえるモードの★は読むだけで、変えない。
 // - 「復習クリア」は、まちがえたあと、ちがう練習回で3回正解したとき（plus-rules.js）。
 
-import { POEM_BY_NO, COLORS, colorOfPoem, fullLabel } from './data.js?v=202612221435';
-import { kimarijiLengths, kimarijiText } from './kimari.js?v=202612221435';
-import { distractors } from './learn.js?v=202612221435';
-import { readAloud, stopReadAloud, unlockSpeech, speechAvailable } from './reader.js?v=202612221435';
-import { state } from './store.js?v=202612221435';
-import { kamiOf, shimoOf, authorOf } from './text.js?v=202612221435';
-import { $, esc, show, shuffle, torifudaHTML } from './ui.js?v=202612221435';
-import { db, storageNote } from './plus-store.js?v=202612221435';
-import { pickHunt, huntCounts, wonCount, cardState, CARD_STATES, CLEAR_SESSIONS } from './plus-rules.js?v=202612221435';
-import { recordPractice, newSession } from './records.js?v=202612221435';
-import { setOf, setChips, chips, head } from './plus-ui.js?v=202612221435';
+import { POEM_BY_NO, COLORS, colorOfPoem, fullLabel } from './data.js?v=202612221513';
+import { kimarijiLengths, kimarijiText } from './kimari.js?v=202612221513';
+import { distractors } from './learn.js?v=202612221513';
+import { readAloud, stopReadAloud, unlockSpeech, speechAvailable } from './reader.js?v=202612221513';
+import { state } from './store.js?v=202612221513';
+import { kamiOf, shimoOf, authorOf } from './text.js?v=202612221513';
+import { $, esc, show, shuffle, torifudaHTML } from './ui.js?v=202612221513';
+import { db, storageNote } from './plus-store.js?v=202612221513';
+import { pickHunt, huntCounts, wonCount, cardState, CARD_STATES, CLEAR_SESSIONS } from './plus-rules.js?v=202612221513';
+import { recordPractice, newSession } from './records.js?v=202612221513';
+import { setOf, setChips, chips, head } from './plus-ui.js?v=202612221513';
 
 const TYPES = [
   { id: 'kimari', label: '決まり字 → 取り札' },
