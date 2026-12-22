@@ -22,8 +22,8 @@ export const TITLES = [
   { name: '歌所の寄人',     yomi: 'うたどころのよりうど', need: 2000 },
   { name: '勅撰の撰者',     yomi: 'ちょくせんのせんじゃ', need: 2450 },
   { name: '歌の宗匠',       yomi: 'うたのそうしょう',     need: 3000 },
-  { name: '六歌仙',         yomi: 'ろっかせん',           need: 5000 },
-  { name: '三十六歌仙',     yomi: 'さんじゅうろっかせん', need: 8000 },
+  { name: '三十六歌仙',     yomi: 'さんじゅうろっかせん', need: 5000 },
+  { name: '六歌仙',         yomi: 'ろっかせん',           need: 8000 }, // 六歌仙のほうが位が上
   { name: '小倉山の主',     yomi: 'おぐらやまのぬし',     need: 12000 },
   { name: '歌聖',           yomi: 'かせい',               need: 18000 },
   { name: 'かるたの神',     yomi: 'かるたのかみ',         need: 27000 },

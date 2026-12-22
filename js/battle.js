@@ -8,14 +8,14 @@
 // お手つき（ちがう札にさわる）をしたら、その歌はもう取れない。
 // 一時停止：読み上げ中でないときだけ押せる。止めているあいだは次の歌を読まない（覚える時間も止まる）。
 
-import { POEMS, POEM_BY_NO, COLOR_BY_ID, fullLabel } from './data.js?v=202612221513';
-import { kimarijiLengths, kimarijiText } from './kimari.js?v=202612221513';
-import { Reader, unlockSpeech, stopSpeech, preloadVoices } from './reader.js?v=202612221513';
-import { TITLES, LEVELS, pointsForResult, tierOf } from './titles.js?v=202612221513';
-import { state, save } from './store.js?v=202612221513';
-import { kamiOf, shimoOf } from './text.js?v=202612221513';
-import { $, esc, show, shuffle, torifudaHTML, Yomifuda, ask } from './ui.js?v=202612221513';
-import { recordPractice, newSession } from './records.js?v=202612221513';
+import { POEMS, POEM_BY_NO, COLOR_BY_ID, fullLabel } from './data.js?v=202612221523';
+import { kimarijiLengths, kimarijiText } from './kimari.js?v=202612221523';
+import { Reader, unlockSpeech, stopSpeech, preloadVoices } from './reader.js?v=202612221523';
+import { TITLES, LEVELS, pointsForResult, tierOf } from './titles.js?v=202612221523';
+import { state, save } from './store.js?v=202612221523';
+import { kamiOf, shimoOf } from './text.js?v=202612221523';
+import { $, esc, show, shuffle, torifudaHTML, Yomifuda, ask } from './ui.js?v=202612221523';
+import { recordPractice, newSession } from './records.js?v=202612221523';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -109,12 +109,21 @@ function memorize(g) {
       <div class="memo-label">札の位置を<br>覚えましょう</div>
       <div class="memo-sec"><b id="memo-n">${MEMORIZE_SEC}</b><small>秒</small></div>
       <div class="memo-bar"><i id="memo-bar"></i></div>
+      <button id="memo-skip" class="btn small memo-skip" type="button">とばして読みはじめる</button>
     </div>`;
   $('#read-no').textContent = 'よみはじめる前に';
   $('#kimari-tip').classList.remove('show');
   setMsg(`札の位置を覚えましょう（あと ${MEMORIZE_SEC} 秒で読みはじめます）`, 'memo');
   let end = Date.now() + MEMORIZE_SEC * 1000;
   let rest = MEMORIZE_SEC * 1000;
+  // 「とばして読みはじめる」：のこりの時間を0にする（一時停止中なら、それも解く）
+  $('#memo-skip').addEventListener('click', () => {
+    if (game !== g || g.phase !== 'memorize') return;
+    g.paused = false;
+    updatePause();
+    end = Date.now();
+    rest = 0;
+  });
   const tick = () => {
     if (game !== g || g.aborted) return;
     if (g.paused) {
