@@ -1,13 +1,13 @@
 // 五色ボスバトル。対戦モード（battle.js）をそのまま使い、勝ったときだけステージを進める。
 // 相手の強さは対戦のレベル2・3・4と同じ。得点も、対戦1回ぶんが対戦モードの決まりどおりに1度だけ入る。
 
-import { COLORS, COLOR_BY_ID, fullLabel } from './data.js?v=202612220748';
-import { startBattle } from './battle.js?v=202612220748';
-import { LEVELS } from './titles.js?v=202612220748';
-import { $, esc, show } from './ui.js?v=202612220748';
-import { db, put, storageNote } from './plus-store.js?v=202612220748';
-import { STAGES, FINAL_LEVEL, stageState, finalState, applyBossResult } from './plus-rules.js?v=202612220748';
-import { setChips, head, crest, rb } from './plus-ui.js?v=202612220748';
+import { COLORS, COLOR_BY_ID, fullLabel } from './data.js?v=202612221435';
+import { startBattle } from './battle.js?v=202612221435';
+import { LEVELS } from './titles.js?v=202612221435';
+import { $, esc, show } from './ui.js?v=202612221435';
+import { db, put, storageNote } from './plus-store.js?v=202612221435';
+import { STAGES, FINAL_LEVEL, stageState, finalState, applyBossResult } from './plus-rules.js?v=202612221435';
+import { setChips, head, crest, rb } from './plus-ui.js?v=202612221435';
 
 const IDS = COLORS.map((c) => c.id);
 const BOSS = { ao: 'あおなみの主', momo: 'べにばなの主', ki: 'つきよの主', midori: 'わかたけの主', daidai: 'ゆうやけの主' };

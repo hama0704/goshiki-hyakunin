@@ -7,8 +7,8 @@
 // 比較は「耳で聞いた音」で行う。を→お、「おう」→「おお」（あふことの＝おーことの）を同じ音とみなす。
 // 画面に出すときは、原典の書き方にする（あわじ→あはぢ）。文字数は音と同じ。
 
-import { POEM_BY_NO } from './data.js?v=202612220748';
-import { easyKanaKus } from './text.js?v=202612220748';
+import { POEM_BY_NO } from './data.js?v=202612221435';
+import { easyKanaKus } from './text.js?v=202612221435';
 
 export const kamiYomiFlat = (p) => p.kamiYomi.join('');
 

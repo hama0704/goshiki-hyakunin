@@ -16,6 +16,7 @@
 //   ※ 1つの母音を約0.5秒より長くのばすと、エンジンの声がこわれて、低い「ブー」という機械音になる
 //     （声の部品が止まって、1秒に約94回くり返す音になる）。そこで、のばす長さは END_MAX 秒までにして、
 //     上の句・下の句の終わりは音量をなめらかに下げて余韻にする。
+//     同じ母音が続く所（「のを」など）も1つの長い母音になるので、合わせて END_MAX 秒までにする。
 //     作った音声は buzzAt() で調べ、こわれた所があれば、のばす長さを短くして作り直す
 //
 // 利用規約：VOICEVOX:九州そら（クレジット表記をすれば商用・非商用で利用可。https://zunko.jp/con_ongen_kiyaku.html）
@@ -205,6 +206,15 @@ async function main() {
         const hold = (isLast ? RULE.lastEnd : isKamiEnd ? RULE.kamiEnd : RULE.kuEnd) * k;
         const endMax = END_MAX * (1 - 0.15 * attempt); // 作り直すたびに短くする
         lastM.vowel_length = Math.max(lastM.vowel_length, Math.min(lastM.vowel_length + hold, endMax));
+        // 同じ母音が続く所（「のを」「かお」など）は1つの長い母音になるので、合わせて endMax までにする
+        for (let a = 0; a < ap.moras.length;) {
+          let b = a + 1;
+          while (b < ap.moras.length && !ap.moras[b].consonant && ap.moras[b].vowel === ap.moras[b - 1].vowel) b++;
+          const run = ap.moras.slice(a, b);
+          const sum = run.reduce((x, m) => x + m.vowel_length, 0);
+          if (run.length > 1 && sum > endMax) run.forEach((m) => { m.vowel_length *= endMax / sum; });
+          a = b;
+        }
         if (isKamiEnd || isLast) phrasesFade.push({ s, len: Math.min((isLast ? RULE.lastFade : RULE.kamiFade) * k, lastM.vowel_length * 0.8) });
         const pause = isLast ? 0 : isKamiEnd ? RULE.ma * Math.max(1, k) : RULE.breath * k;
         ap.pause_mora = isLast ? null : { text: '、', consonant: null, consonant_length: null, vowel: 'pau', vowel_length: pause, pitch: 0 };

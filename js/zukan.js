@@ -1,17 +1,17 @@
 // 百人一首図鑑。100首の習得のようすを見える形にする。
 // 「覚えた」は、おぼえるモードの★3つとまったく同じ判定（records.js の stateOf）。
 
-import { POEMS, POEM_BY_NO, COLORS, colorOfPoem, fullLabel } from './data.js?v=202612220748';
-import { kimarijiLengths, kimarijiText } from './kimari.js?v=202612220748';
-import { readAloud, stopReadAloud, unlockSpeech, speechAvailable } from './reader.js?v=202612220748';
-import { state } from './store.js?v=202612220748';
-import { kamiOf, shimoOf, authorOf, authorKana, easyKanaKus } from './text.js?v=202612220748';
-import { $, esc, show, torifudaHTML } from './ui.js?v=202612220748';
-import { db, put, storageNote } from './plus-store.js?v=202612220748';
-import { ZUKAN_STATES, badgeList, accuracy } from './plus-rules.js?v=202612220748';
-import { stateOf, starsOf, learnedCounts, updateBadges } from './records.js?v=202612220748';
-import { head, bar, chips, rb } from './plus-ui.js?v=202612220748';
-import { meaningHTML, MEANING_NOTE } from './meanings.js?v=202612220748';
+import { POEMS, POEM_BY_NO, COLORS, colorOfPoem, fullLabel } from './data.js?v=202612221435';
+import { kimarijiLengths, kimarijiText } from './kimari.js?v=202612221435';
+import { readAloud, stopReadAloud, unlockSpeech, speechAvailable } from './reader.js?v=202612221435';
+import { state } from './store.js?v=202612221435';
+import { kamiOf, shimoOf, authorOf, authorKana, easyKanaKus } from './text.js?v=202612221435';
+import { $, esc, show, torifudaHTML } from './ui.js?v=202612221435';
+import { db, put, storageNote } from './plus-store.js?v=202612221435';
+import { ZUKAN_STATES, badgeList, accuracy } from './plus-rules.js?v=202612221435';
+import { stateOf, starsOf, learnedCounts, updateBadges } from './records.js?v=202612221435';
+import { head, bar, chips, rb } from './plus-ui.js?v=202612221435';
+import { meaningHTML, MEANING_NOTE } from './meanings.js?v=202612221435';
 
 const KM_ALL = kimarijiLengths(POEMS.map((p) => p.no));
 const KM_COLOR = new Map(COLORS.flatMap((c) => [...kimarijiLengths(c.nos)]));
